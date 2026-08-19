@@ -33,7 +33,7 @@ Keep this managed block so 'openspec update' can refresh the instructions.
 - Lint/format: follow PEP8; if you use `ruff` or `black`, run them before committing (not enforced yet).
 
 ## Coding Style & Naming Conventions
-- Python ≥3.8, 4-space indentation, PEP8 naming (`snake_case` for functions/vars, `CapWords` for classes).  
+- Python ≥3.11, 4-space indentation, PEP8 naming (`snake_case` for functions/vars, `CapWords` for classes).  
 - Keep CLI argument parsing consistent with `argparse` patterns already in `cli.py`.  
 - Prefer small, pure functions; add docstrings describing side effects and inputs.  
 - Logging: use the module-level `logger`; INFO for progress, DEBUG for payloads; no `print`.  

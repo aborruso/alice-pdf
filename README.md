@@ -1,7 +1,7 @@
 # Alice PDF
 [![PyPI](https://img.shields.io/pypi/v/alice-pdf.svg)](https://pypi.org/project/alice-pdf/)
 
-CLI tool to extract tables from PDFs using **Camelot** (default, free), **Mistral OCR** (Pixtral vision model), **AWS Textract**, or **pdfplumber** and convert them to machine-readable CSV files.
+CLI tool to extract tables from PDFs using **Camelot** (default, free), **Mistral OCR 3**, **Mistral vision** (Pixtral), **AWS Textract**, or **pdfplumber**, and convert them to machine-readable CSV files.
 
 Dedicated to Alice Corona e Marco Corona, and the entire onData community.
 
@@ -9,16 +9,18 @@ Dedicated to Alice Corona e Marco Corona, and the entire onData community.
 
 ## Features
 
-- **Four extraction engines**: Camelot (free, local, native PDFs), Mistral (schema-driven, scanned PDFs), AWS Textract (managed service), or pdfplumber (robust, works on both native and scanned PDFs)
+- **Five extraction engines**: Camelot (free, local, native PDFs), Mistral OCR 3 (highest table accuracy, scanned PDFs), Mistral vision (schema-driven), AWS Textract (managed service), pdfplumber (free, local, tolerant of irregular borders)
+- **Scanned PDFs need an OCR engine** (`mistral-ocr` or `textract`): Camelot and pdfplumber read the text layer and find nothing in a scan
 - Extract tables from multi-page PDFs
 - Support page selection (ranges or lists)
-- Optional YAML schema for improved extraction accuracy (Mistral only)
+- Optional YAML schema for improved extraction accuracy (Mistral vision only)
+- Multi-level table headers flattened into readable column names
 - CSV output per page or merged into single file
 - Configurable DPI and engine-specific options
 
 ## Installation
 
-Prerequisites: Python 3.8+.
+Prerequisites: Python 3.11+.
 
 Quick install (pip): `pip install -U alice-pdf`
 
@@ -39,27 +41,34 @@ uv tool upgrade alice-pdf
 
 **For Camelot engine:**
 
-- Python 3.8+
+- Python 3.11+
 - camelot-py library (included in install)
 - Works with native PDFs (not scanned images)
 
-**For Mistral engine:**
+**For Mistral OCR 3 engine:**
 
-- Python 3.8+
+- Python 3.11+
 - Mistral API key (https://console.mistral.ai/)
-- Best for scanned PDFs and complex tables
+- Best table accuracy, and about 10x cheaper than Textract
+- Handles scanned PDFs and multi-level headers
+
+**For Mistral vision engine:**
+
+- Python 3.11+
+- Mistral API key (https://console.mistral.ai/)
+- Use it when you need custom prompts or a YAML schema
 
 **For pdfplumber engine:**
 
-- Python 3.8+
+- Python 3.11+
 - pdfplumber library (included in install)
-- Works on both native and scanned PDFs
+- Works on native PDFs only: it reads the text layer, it does not OCR
 - Handles complex table structures better than Camelot
 - Free and local extraction
 
 **For Textract engine:**
 
-- Python 3.8+
+- Python 3.11+
 - AWS credentials with Textract permissions
 - boto3 library (included in install)
 
@@ -84,12 +93,13 @@ alice-pdf input.pdf output/ --engine mistral --api-key "your-api-key"
 # alias: --mistral-api-key
 ```
 
-Option 3 - .env file (only works with `uv run`, not with `uv tool install`):
+Option 3 - .env file (read from the directory you run the command in):
 ```bash
-# Create .env file in project directory
 echo 'MISTRAL_API_KEY="your-api-key"' > .env
-uv run alice-pdf input.pdf output/ --engine mistral
+alice-pdf input.pdf output/ --engine mistral
 ```
+
+Both Mistral engines accept the key the same way.
 
 **Textract:**
 
@@ -110,8 +120,7 @@ alice-pdf input.pdf output/ --engine textract \
 
 Costi: il motore Textract qui usa solo `FeatureTypes=["TABLES"]` per tenere il costo a ~0,015 USD/pagina. Il feature FORMS (~0,050 USD/pagina) non è abilitato.
 
-**Note:** `.env` file support is only available for Mistral and only when running with `uv run`.
-For Textract, always use environment variables or CLI parameters.
+**Note:** `.env` support is only available for the Mistral engines, and the file is looked up in the current working directory, whatever the install method. For Textract, always use environment variables or CLI parameters.
 
 ### Basic commands
 
@@ -119,13 +128,19 @@ For Textract, always use environment variables or CLI parameters.
 # Extract with Camelot (default, free, no API)
 alice-pdf input.pdf output/
 
-# Extract with Mistral (for scanned PDFs)
+# Extract with Mistral OCR 3 (best table accuracy, for scanned PDFs)
+alice-pdf input.pdf output/ --engine mistral-ocr
+
+# Mistral OCR 3 with markdown tables and page headers
+alice-pdf input.pdf output/ --engine mistral-ocr --table-format markdown --extract-header
+
+# Extract with Mistral vision (custom prompts and YAML schemas)
 alice-pdf input.pdf output/ --engine mistral
 
 # Extract with Textract
 alice-pdf input.pdf output/ --engine textract --aws-region eu-west-1
 
-# Extract with pdfplumber (robust, works on both native and scanned PDFs)
+# Extract with pdfplumber (free and local, tolerant of irregular borders)
 alice-pdf input.pdf output/ --engine pdfplumber
 
 # Extract with pdfplumber with minimum table size constraints
@@ -143,7 +158,7 @@ alice-pdf input.pdf output/ --pages "1-3,5"
 # Merge all tables into one CSV
 alice-pdf input.pdf output/ --merge
 
-# With table schema for better accuracy (Mistral only)
+# With table schema for better accuracy (Mistral vision only)
 alice-pdf input.pdf output/ --schema table_schema.yaml
 
 # Debug mode
@@ -154,14 +169,22 @@ alice-pdf input.pdf output/ --debug
 
 **Common:**
 
-- `--engine {mistral,textract,camelot,pdfplumber}`: Extraction engine (default: camelot)
+- `--engine {mistral,mistral-ocr,textract,camelot,pdfplumber}`: Extraction engine (default: camelot)
 - `--pages`: Pages to process (default: all). Examples: "1", "1-3", "1,3,5"
 - `--dpi`: Image resolution (default: 150)
 - `-m, --merge`: Merge all tables into single CSV
 - `--no-resume`: Clear output and reprocess all pages
 - `-d, --debug`: Enable debug logging
 
-**Mistral-specific:**
+**Mistral OCR 3-specific:**
+
+- `--table-format {html,markdown}`: Table format requested from the OCR endpoint (default: html)
+- `--extract-header`: Include page headers in the output
+- `--extract-footer`: Include page footers in the output
+- `--api-key`: Mistral API key (alternative to env var)
+- `--timeout-ms`: HTTP timeout in milliseconds (default: 60000)
+
+**Mistral vision-specific:**
 
 - `--model`: Mistral model (default: pixtral-12b-2409)
 - `--schema`: Path to YAML/JSON schema file for custom prompt generation
@@ -217,7 +240,7 @@ notes:
 
 ## How it works
 
-### Camelot engine (default)
+### Mistral vision engine
 
 1. Converts PDF pages to raster images (150 DPI default)
 2. Sends images to Mistral API with structured prompt
@@ -235,6 +258,19 @@ When a page times out, the tool automatically retries with doubled timeouts:
 - **Attempt 3**: 240 seconds (4x timeout, if second attempt times out)
 
 After 3 failed attempts, the page is skipped and processing continues with the next page. Non-timeout errors (authentication, rate limits, etc.) skip retry and move to the next page immediately.
+
+### Mistral OCR 3 engine
+
+1. Converts PDF pages to raster images (150 DPI default)
+2. Sends each image to the dedicated `/v1/ocr` endpoint
+3. Receives tables as HTML (with real colspan/rowspan) or markdown
+4. Parses them into a pandas DataFrame
+5. Saves CSV per page + optional merge
+6. Adds 'page' column for traceability
+
+**Multi-level headers:** when columns are grouped under a spanning header, the levels are joined with ` - `, so a table grouping `KA 1` under `Higher Education` yields the column `Higher Education - KA 1`. The `html` format carries the real span markup, so prefer it when the header structure is complex.
+
+**Note:** this engine does not accept `--schema` or `--prompt`. Use the Mistral vision engine when you need custom instructions.
 
 ### Textract engine
 
@@ -257,6 +293,8 @@ After 3 failed attempts, the page is skipped and processing continues with the n
 
 **Best for:** Native PDFs (not scanned) with clear table structure. Fast and free (local processing).
 
+If the selected pages carry no extractable text, the engine stops with a clear message instead of writing empty CSVs: that PDF is a scan, and needs `mistral-ocr` or `textract`. Pages beyond the last one are dropped from the selection with a warning.
+
 ## Output
 
 Each extracted table is saved as:
@@ -272,15 +310,15 @@ Each extracted table is saved as:
 alice-pdf document.pdf output/
 ```
 
-### Example 2: Mistral extraction (for scanned PDFs)
+### Example 2: Mistral OCR 3 extraction (for scanned PDFs)
 
 ```bash
 alice-pdf document.pdf output/ \
-  --engine mistral \
+  --engine mistral-ocr \
   --merge
 ```
 
-### Example 3: pdfplumber extraction (robust, works on both native and scanned PDFs)
+### Example 3: pdfplumber extraction (tolerant of irregular borders)
 
 ```bash
 alice-pdf document.pdf output/ \
@@ -299,7 +337,7 @@ alice-pdf document.pdf output/ \
   --merge
 ```
 
-### Example 5: Mistral with schema and merge
+### Example 5: Mistral vision with schema and merge
 
 ```bash
 alice-pdf document.pdf output/ \
@@ -319,7 +357,13 @@ alice-pdf document.pdf output/ \
 
 ## Choosing an engine
 
-**Use Mistral when:**
+**Use Mistral OCR 3 (`mistral-ocr`) when:**
+
+- The PDF is scanned, or the table has grouped/multi-level headers
+- You want the best table accuracy at the lowest API cost
+- No custom instructions are needed
+
+**Use Mistral vision (`mistral`) when:**
 
 - You need custom prompts or schema-driven extraction
 - Tables have complex structure requiring specific instructions
@@ -340,9 +384,9 @@ alice-pdf document.pdf output/ \
 
 **Use pdfplumber when:**
 
-- PDF can be native or scanned
+- PDF is native
 - Tables have complex structures or inconsistent borders
-- You want robust local extraction (no API costs)
+- You want local extraction with no API costs
 - Camelot fails to detect tables properly
 
 ## Project Structure
@@ -351,7 +395,8 @@ alice-pdf document.pdf output/ \
 alice-pdf/
 ├── alice_pdf/          # Main package source code
 │   ├── cli.py          # CLI entry point and argument parsing
-│   ├── extractor.py    # Mistral engine implementation
+│   ├── extractor.py    # Mistral vision engine implementation
+│   ├── mistral_ocr_extractor.py # Mistral OCR 3 engine
 │   ├── textract_extractor.py  # AWS Textract engine
 │   ├── camelot_extractor.py   # Camelot engine
 │   ├── pdfplumber_extractor.py # pdfplumber engine

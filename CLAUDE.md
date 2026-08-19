@@ -34,9 +34,10 @@ Core workflow:
 
 ## Engines
 
-- `camelot` (default): Local, free extraction for native PDFs. Use `--camelot-flavor {lattice,stream}`. Does NOT work on scanned PDFs (requires extractable text).
+- `camelot` (default): Local, free extraction for native PDFs (camelot-py 2.x). Use `--camelot-flavor {lattice,stream}`. Does NOT work on scanned PDFs (requires extractable text): `sample/test_01.pdf` is one, and returns no tables by design.
 - `mistral`: OCR via Pixtral vision for scanned PDFs. Supports `--schema` and `--prompt`. Requires MISTRAL_API_KEY.
-- `textract`: AWS Textract for managed extraction. Needs AWS creds via env or flags (`--aws-region`, `--aws-access-key-id`, `--aws-secret-access-key`).
+- `mistral-ocr`: **NEW** OCR via Mistral OCR 3 for best-in-class table accuracy (96.6% vs 84.8% Textract). Uses dedicated `/v1/ocr` endpoint. Native HTML/markdown tables with colspan/rowspan. 10x cheaper than Textract. NO schema/prompt support. Requires MISTRAL_API_KEY.
+- `textract`: AWS Textract for managed extraction. **ALWAYS requires `--aws-region` flag** (e.g., `--aws-region eu-west-1`), even if AWS credentials are configured. Credentials via env or flags (`--aws-access-key-id`, `--aws-secret-access-key`).
 
 ## Project Structure
 
@@ -44,7 +45,8 @@ Core workflow:
 alice-pdf/
 ├── alice_pdf/          # Main package source code
 │   ├── cli.py          # CLI entry point and argument parsing
-│   ├── extractor.py    # Mistral engine implementation
+│   ├── extractor.py    # Mistral vision engine implementation
+│   ├── mistral_ocr_extractor.py  # Mistral OCR 3 engine (HTML/markdown table parsers)
 │   ├── textract_extractor.py  # AWS Textract engine
 │   ├── camelot_extractor.py   # Camelot engine
 │   └── prompt_generator.py    # YAML schema to prompt converter
@@ -98,11 +100,14 @@ alice-pdf input.pdf output/ --pages "1-3,5"
 # Camelot stream mode for tables without borders
 alice-pdf input.pdf output/ --camelot-flavor stream
 
-# Mistral engine for scanned PDFs (requires MISTRAL_API_KEY env var)
-alice-pdf input.pdf output/ --engine mistral
-
-# Mistral with custom schema for better accuracy
+# Mistral vision for scanned PDFs with custom prompts (requires MISTRAL_API_KEY env var)
 alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
+
+# Mistral OCR 3 for best table accuracy (requires MISTRAL_API_KEY env var)
+alice-pdf input.pdf output/ --engine mistral-ocr
+
+# Mistral OCR 3 with markdown format and headers
+alice-pdf input.pdf output/ --engine mistral-ocr --table-format markdown --extract-header
 
 # Textract engine
 alice-pdf input.pdf output/ --engine textract --aws-region eu-west-1
@@ -116,13 +121,30 @@ alice-pdf input.pdf output/ --debug
 
 ### Development
 
-```bash
-# Install in editable mode
-uv tool install --editable .
+**CRITICAL**: ALWAYS use `uv` with project venv. NEVER use `pip3` directly or `uv tool` globally.
 
-# Test CLI
+```bash
+# Create venv if not exists
+uv venv
+
+# Activate venv
+source .venv/bin/activate
+
+# Install in editable mode
+uv pip install -e .
+
+# Upgrade dependencies
+uv pip install --upgrade <package>
+
+# Install new dependencies
+uv pip install <package>
+
+# Test CLI (from venv)
 alice-pdf --version
 alice-pdf --help
+
+# Deactivate when done
+deactivate
 ```
 
 ## Architecture

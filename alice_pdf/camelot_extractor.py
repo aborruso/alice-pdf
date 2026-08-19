@@ -7,9 +7,57 @@ Camelot works best with native PDFs (not scanned) with clear table structure.
 import logging
 from pathlib import Path
 import pandas as pd
-import fitz  # PyMuPDF
+import pymupdf
 
 logger = logging.getLogger(__name__)
+
+
+def _parse_page_numbers(pages_str: str, page_count: int) -> list:
+    """Turn a Camelot page selection ("all", "1,3,5", "1-3") into page numbers."""
+    if pages_str == "all":
+        return list(range(1, page_count + 1))
+
+    page_numbers = []
+    for part in pages_str.split(","):
+        part = part.strip()
+        if "-" in part:
+            start, end = part.split("-")
+            page_numbers.extend(range(int(start), int(end) + 1))
+        else:
+            page_numbers.append(int(part))
+    return page_numbers
+
+
+def _selected_pages(pdf_path: Path, pages_str: str) -> str:
+    """Drop pages the PDF does not have from the selection.
+
+    Camelot raises a bare IndexError when asked for a page beyond the last one,
+    so the range is clamped here and the user is told what was dropped.
+    """
+    if pages_str == "all":
+        return pages_str
+
+    doc = pymupdf.open(pdf_path)
+    page_count = doc.page_count
+    doc.close()
+
+    requested = _parse_page_numbers(pages_str, page_count)
+    valid = [pno for pno in requested if 1 <= pno <= page_count]
+    dropped = [pno for pno in requested if pno not in valid]
+
+    if dropped:
+        logger.warning(
+            f"PDF has {page_count} page(s): ignoring requested page(s) "
+            f"{','.join(str(p) for p in dropped)}"
+        )
+
+    if not valid:
+        raise ValueError(
+            f"No valid pages selected: the PDF has {page_count} page(s), "
+            f"but --pages {pages_str} asks for none of them."
+        )
+
+    return ",".join(str(pno) for pno in valid)
 
 
 def _pages_have_text(pdf_path: Path, pages_str: str) -> bool:
@@ -18,23 +66,9 @@ def _pages_have_text(pdf_path: Path, pages_str: str) -> bool:
     Camelot cannot handle scanned/image-only PDFs. We check the pages the user
     requested and bail out early if none contain text.
     """
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
 
-    # Normalize pages_str to a list of 1-based page numbers
-    if pages_str == "all":
-        page_numbers = range(1, doc.page_count + 1)
-    else:
-        # Camelot accepts "1,3,5" or "1-3"; mirror that
-        page_numbers = []
-        for part in pages_str.split(","):
-            part = part.strip()
-            if "-" in part:
-                start, end = part.split("-")
-                page_numbers.extend(range(int(start), int(end) + 1))
-            else:
-                page_numbers.append(int(part))
-
-    for pno in page_numbers:
+    for pno in _parse_page_numbers(pages_str, doc.page_count):
         if pno < 1 or pno > doc.page_count:
             continue
         page = doc.load_page(pno - 1)
@@ -178,6 +212,8 @@ def extract_tables_with_camelot(
     else:
         # Camelot uses 1-based indexing and accepts "1-3,5" format directly
         pages_str = pages
+
+    pages_str = _selected_pages(pdf_path, pages_str)
 
     logger.info(f"Processing PDF: {pdf_path}")
     logger.info(f"Flavor: {flavor}, Pages: {pages_str}")

@@ -142,7 +142,7 @@ def test_extract_tables_with_mistral_model_parameter():
     assert call_args[1]["model"] == "custom-model"
 
 
-@patch('alice_pdf.extractor.fitz')
+@patch('alice_pdf.extractor.pymupdf')
 def test_pdf_page_to_base64(mock_fitz):
     """Test PDF page to base64 conversion."""
     # Mock PyMuPDF objects
@@ -171,7 +171,7 @@ def test_pdf_page_to_base64(mock_fitz):
 
 
 @patch('alice_pdf.extractor.Mistral')
-@patch('alice_pdf.extractor.fitz')
+@patch('alice_pdf.extractor.pymupdf')
 @patch('alice_pdf.extractor.shutil')
 def test_extract_tables_page_range(mock_shutil, mock_fitz, mock_mistral_class):
     """Test extraction with page range specification."""
@@ -215,7 +215,7 @@ def test_extract_tables_page_range(mock_shutil, mock_fitz, mock_mistral_class):
 
 
 @patch('alice_pdf.extractor.Mistral')
-@patch('alice_pdf.extractor.fitz')
+@patch('alice_pdf.extractor.pymupdf')
 @patch('alice_pdf.extractor.shutil')
 def test_extract_tables_merge_output(mock_shutil, mock_fitz, mock_mistral_class, tmp_path):
     """Test table merging functionality."""
@@ -271,7 +271,7 @@ def test_extract_tables_merge_output(mock_shutil, mock_fitz, mock_mistral_class,
 def test_extract_tables_empty_response():
     """Test handling of empty table response."""
     with patch('alice_pdf.extractor.Mistral') as mock_mistral_class, \
-         patch('alice_pdf.extractor.fitz') as mock_fitz, \
+         patch('alice_pdf.extractor.pymupdf') as mock_fitz, \
          patch('alice_pdf.extractor.shutil'):
 
         # Mock PDF

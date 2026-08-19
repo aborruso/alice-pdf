@@ -14,7 +14,7 @@ import shutil
 import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-import fitz  # PyMuPDF
+import pymupdf
 from PIL import Image
 import pandas as pd
 
@@ -88,12 +88,12 @@ def pdf_page_to_base64(pdf_path, page_num, dpi=150):
     Returns:
         Base64-encoded image string
     """
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
     page = doc[page_num]
 
     # Render page to pixmap at requested DPI (150-200 recommended for most cases)
-    mat = fitz.Matrix(dpi / 72, dpi / 72)
-    pix = page.get_pixmap(matrix=mat, colorspace=fitz.csRGB)
+    mat = pymupdf.Matrix(dpi / 72, dpi / 72)
+    pix = page.get_pixmap(matrix=mat, colorspace=pymupdf.csRGB)
 
     # Convert to PIL Image
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
@@ -253,10 +253,10 @@ def _process_single_page(
 
     # Convert page to image (thread-safe: each thread opens its own document)
     try:
-        doc = fitz.open(pdf_path)
+        doc = pymupdf.open(pdf_path)
         page = doc[page_num]
-        mat = fitz.Matrix(dpi / 72, dpi / 72)
-        pix = page.get_pixmap(matrix=mat, colorspace=fitz.csRGB)
+        mat = pymupdf.Matrix(dpi / 72, dpi / 72)
+        pix = page.get_pixmap(matrix=mat, colorspace=pymupdf.csRGB)
         img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
         # Convert to bytes for Textract
@@ -375,7 +375,7 @@ def extract_tables_with_textract(
     )
 
     # Open PDF
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
     total_pages = len(doc)
 
     # Parse page range
