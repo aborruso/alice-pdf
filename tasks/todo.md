@@ -23,9 +23,10 @@ Conseguenza: allineare tutto all'ultimo stabile **richiede `requires-python >=3.
 
 Lavoro non committato in albero: `alice_pdf/mistral_ocr_extractor.py` (nuovo motore), modifiche a `cli.py`, `docs/best-practices.md`, `CLAUDE.md`, `pyproject.toml`, `openspec/changes/add-engine-benchmark/`.
 
-## Fase 0 — Mettere in sicurezza il lavoro in corso
-- [ ] Far passare i test sullo stato attuale (baseline) → verify: `pytest` verde, annotare il numero di test
-- [ ] Committare (o stashare) il motore `mistral-ocr` prima di toccare le dipendenze → verify: `git status` pulito
+## Fase 0 — Mettere in sicurezza il lavoro in corso ✅ FATTA (2026-08-19)
+- [x] Baseline test: erano 12/41 rossi, causa `--api-key` duplicata nelle liste esclusive in `cli.py`. Fix applicato → **41/41 verdi**
+- [x] Commit su branch `feat/mistral-ocr-engine`: `977445b` (motore + fix + docs + openspec), `96e222b` (sample/test_01.pdf)
+- [x] Test reale `--engine mistral-ocr` su `sample/test_01.pdf`: HTTP 200, 37 righe estratte (camelot ne dava 19)
   Motivo: senza baseline pulita non si distingue una rottura da upgrade da un bug del codice nuovo.
 
 ## Fase 1 — Upgrade a basso rischio (nessun major)
@@ -57,5 +58,5 @@ Lavoro non committato in albero: `alice_pdf/mistral_ocr_extractor.py` (nuovo mot
 ## Domande aperte
 1. Ok alzare il minimo a Python 3.11? Alternativa: restare su >=3.9 e aggiornare solo dove il vincolo lo consente (niente pandas 3, niente mistralai 2, niente camelot 2) — molto meno valore.
 2. Committo io il lavoro mistral-ocr in corso o lo gestisci tu prima?
-3. Ci sono chiavi API disponibili per i test reali Mistral/Textract, o le fasi 4 le verifico solo con mock?
+3. ~~Chiavi API per i test reali?~~ RISOLTA: `MISTRAL_API_KEY` nel `.env` funziona. Resta da capire se c'è modo di testare Textract per davvero.
 4. La versione target è 0.2.0 o preferisci 1.0.0 dato il salto di requisito Python?
