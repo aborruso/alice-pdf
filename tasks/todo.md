@@ -29,34 +29,30 @@ Lavoro non committato in albero: `alice_pdf/mistral_ocr_extractor.py` (nuovo mot
 - [x] Test reale `--engine mistral-ocr` su `sample/test_01.pdf`: HTTP 200, 37 righe estratte (camelot ne dava 19)
   Motivo: senza baseline pulita non si distingue una rottura da upgrade da un bug del codice nuovo.
 
-## Fase 1 — Upgrade a basso rischio (nessun major)
-- [ ] Alzare i floor di pymupdf, pillow, boto3, pdfplumber, lxml, pyyaml agli ultimi stabili
-- [ ] `uv pip install -e . --upgrade` → verify: `pytest` verde, estrazione reale su `sample/*.pdf` con engine camelot identica a prima
+## Fasi 1-5 — ✅ FATTE (2026-08-19), commit `dc41ddc` + `408adbf`
 
-## Fase 2 — pandas 3.0 (major)
-- [ ] Aggiornare pandas, verificare copy-on-write e cambi su dtype stringa
-- [ ] verify: `pytest` verde + confronto byte-a-byte dei CSV prodotti su `sample/` prima/dopo
-  Rischio basso: il codice usa solo `DataFrame(...)`, `concat`, `to_csv`, nessuna API deprecata (`applymap`, `append`, `inplace`).
+- [x] Minori: pymupdf 1.28.2, pillow 12.3.0, boto3 1.43.74, pdfplumber 0.11.10, lxml 6.1.2, pyyaml 6.0.3
+- [x] pandas 3.0.5 — nessuna API rimossa in uso, output invariato
+- [x] mistralai 2.9.3 — unica rottura: il pacchetto è un namespace, import migrato a `mistralai.client` e `mistralai.client.utils.retries`. `chat.complete`, `ocr.process`, `timeout_ms`, `retry_config` invariati. Provati per davvero contro l'API sia `--engine mistral` sia `--engine mistral-ocr`
+- [x] `import fitz` → `import pymupdf` (alias deprecato in pymupdf 1.28), mock dei test allineati
+- [x] `requires-python >=3.11`, classifiers 3.11/3.12/3.13, versione 0.2.0, `uv.lock` rigenerato
+- [x] verify: 43/43 test verdi; output CSV reali byte-identici alla baseline su camelot e pdfplumber, su Python 3.12 e 3.13
 
-## Fase 3 — camelot-py 2.0 (major)
-- [ ] Leggere il changelog 2.0, verificare firma di `camelot.read_pdf(flavor=...)` usata in `camelot_extractor.py:199`
-- [ ] verify: estrazione lattice e stream su `sample/` con output invariato
+### ❌ camelot 2.0.0 NON adottata
 
-## Fase 4 — mistralai 2.x (major, rischio più alto)
-- [ ] Verificare nel SDK 2.x: `Mistral(api_key, timeout_ms=, retry_config=)`, `client.chat.complete()`, `client.ocr.process()`
-      (usati in `extractor.py:127,212,286` e `mistral_ocr_extractor.py:152,158`)
-- [ ] Adeguare le chiamate se le firme sono cambiate
-- [ ] verify: test unitari con mock verdi + una estrazione reale con `--engine mistral` e una con `--engine mistral-ocr`
+Pinnata a `>=1.0.9,<2.0`. Su `sample/test_01.pdf` (landscape, A4 apaesato) il flavor lattice trova **0 tabelle** dove la 1.0.9 ne estrae una 38×17; nessun parametro la recupera (`backend` ghostscript/poppler/pdfium, `line_scale`, `process_background`, flavor `hybrid`/`network` — tutti 0). Su `test.pdf` e `2024_PATRIMONIO` cambia il conteggio righe (39→40). Escluse come cause opencv 5 (provato downgrade a 4.11: invariato) e pandas 3 (camelot 1.0.9 + pandas 3.0.5 funziona).
 
-## Fase 5 — Piattaforma e rilascio
-- [ ] `requires-python = ">=3.11"`, classifiers aggiornati (via 3.9/3.10, aggiungere 3.13)
-- [ ] Aggiornare README/CLAUDE.md/docs con il nuovo requisito Python
-- [ ] Aggiornare `LOG.md`
-- [ ] Commit `feat!: ...` / `BREAKING:` → release **0.2.0**
-- [ ] verify: install pulita in venv 3.11 e 3.13, `alice-pdf --version` + estrazione end-to-end
+Da fare: aprire una issue upstream con `sample/test_01.pdf` come riproduttore, poi rivalutare.
 
-## Domande aperte
-1. Ok alzare il minimo a Python 3.11? Alternativa: restare su >=3.9 e aggiornare solo dove il vincolo lo consente (niente pandas 3, niente mistralai 2, niente camelot 2) — molto meno valore.
-2. Committo io il lavoro mistral-ocr in corso o lo gestisci tu prima?
-3. ~~Chiavi API per i test reali?~~ RISOLTA: `MISTRAL_API_KEY` nel `.env` funziona. Resta da capire se c'è modo di testare Textract per davvero.
-4. La versione target è 0.2.0 o preferisci 1.0.0 dato il salto di requisito Python?
+## Bug pre-esistenti emersi, NON corretti (fuori scope)
+
+1. `cli.py:201` — l'auto-switch a mistral scatta quando `args.engine == "camelot"`, che è anche il default: `--engine camelot` esplicito viene comunque scavalcato se è presente `MISTRAL_API_KEY`. Il messaggio dice "Use --engine camelot to force Camelot", ma non funziona.
+2. `mistral-ocr` riemette il sotto-header come prima riga di dati, oltre ad averlo già fuso nell'header del CSV.
+3. `pdfplumber` non trova tabelle su `sample/test_01.pdf` (già così prima dell'upgrade).
+
+## Rilascio 0.2.0 — da fare a mano (checklist in AGENTS.md)
+
+- [ ] `rm -rf dist build *.egg-info` && `uv build`
+- [ ] `twine check dist/*` → `twine upload dist/*`
+- [ ] merge del branch `feat/mistral-ocr-engine`, tag `v0.2.0`, GitHub Release
+
