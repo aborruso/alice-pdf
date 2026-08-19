@@ -10,8 +10,8 @@ import shutil
 import re
 from io import StringIO
 
-from mistralai import Mistral
-from mistralai.utils.retries import BackoffStrategy, RetryConfig
+from mistralai.client import Mistral
+from mistralai.client.utils.retries import BackoffStrategy, RetryConfig
 import pandas as pd
 
 from .extractor import pdf_page_to_base64, natural_sort_key
@@ -87,8 +87,8 @@ def extract_tables_with_mistral_ocr(
             csv_file.unlink()
 
     # Parse page range
-    import fitz
-    doc = fitz.open(pdf_path)
+    import pymupdf
+    doc = pymupdf.open(pdf_path)
     total_pages = len(doc)
     doc.close()
 

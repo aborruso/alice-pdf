@@ -18,7 +18,7 @@ Dedicated to Alice Corona e Marco Corona, and the entire onData community.
 
 ## Installation
 
-Prerequisites: Python 3.8+.
+Prerequisites: Python 3.11+.
 
 Quick install (pip): `pip install -U alice-pdf`
 
@@ -39,19 +39,19 @@ uv tool upgrade alice-pdf
 
 **For Camelot engine:**
 
-- Python 3.8+
+- Python 3.11+
 - camelot-py library (included in install)
 - Works with native PDFs (not scanned images)
 
 **For Mistral engine:**
 
-- Python 3.8+
+- Python 3.11+
 - Mistral API key (https://console.mistral.ai/)
 - Best for scanned PDFs and complex tables
 
 **For pdfplumber engine:**
 
-- Python 3.8+
+- Python 3.11+
 - pdfplumber library (included in install)
 - Works on both native and scanned PDFs
 - Handles complex table structures better than Camelot
@@ -59,7 +59,7 @@ uv tool upgrade alice-pdf
 
 **For Textract engine:**
 
-- Python 3.8+
+- Python 3.11+
 - AWS credentials with Textract permissions
 - boto3 library (included in install)
 

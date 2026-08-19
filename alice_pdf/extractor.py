@@ -13,10 +13,10 @@ import time
 import shutil
 import re
 
-import fitz  # PyMuPDF
+import pymupdf
 from PIL import Image
-from mistralai import Mistral
-from mistralai.utils.retries import BackoffStrategy, RetryConfig
+from mistralai.client import Mistral
+from mistralai.client.utils.retries import BackoffStrategy, RetryConfig
 import pandas as pd
 
 logger = logging.getLogger(__name__)
@@ -46,11 +46,11 @@ def pdf_page_to_base64(pdf_path, page_num, dpi=150):
     Returns:
         Base64-encoded image string
     """
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
     page = doc[page_num]
 
     # Render page to pixmap
-    mat = fitz.Matrix(dpi / 72, dpi / 72)
+    mat = pymupdf.Matrix(dpi / 72, dpi / 72)
     pix = page.get_pixmap(matrix=mat)
 
     # Convert to PIL Image
@@ -212,7 +212,7 @@ def extract_tables(
     client = Mistral(api_key=api_key, timeout_ms=timeout_ms, retry_config=retry_config)
 
     # Open PDF
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
     total_pages = len(doc)
 
     # Parse page range

@@ -7,7 +7,7 @@ Camelot works best with native PDFs (not scanned) with clear table structure.
 import logging
 from pathlib import Path
 import pandas as pd
-import fitz  # PyMuPDF
+import pymupdf
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,7 @@ def _pages_have_text(pdf_path: Path, pages_str: str) -> bool:
     Camelot cannot handle scanned/image-only PDFs. We check the pages the user
     requested and bail out early if none contain text.
     """
-    doc = fitz.open(pdf_path)
+    doc = pymupdf.open(pdf_path)
 
     # Normalize pages_str to a list of 1-based page numbers
     if pages_str == "all":
