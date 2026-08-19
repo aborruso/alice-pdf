@@ -52,6 +52,12 @@ Lezione: una baseline va guardata dentro, non solo confrontata per md5. Due file
 2. ~~`mistral-ocr` riemette il sotto-header come prima riga di dati.~~ **RISOLTO** 2026-08-19, insieme al parser markdown che era rotto da sempre (`pd.compat.StringIO`).
 3. ~~`pdfplumber` non trova tabelle su `sample/test_01.pdf`.~~ **NON è un bug**: quel PDF è una scansione, non c'è testo da estrarre. Per quel file servono `mistral-ocr` o `textract`.
 
+4. `--pages` oltre l'ultima pagina fa crashare camelot con `IndexError: Sequence index out of range` invece di avvisare (es. `--pages 1-2` su un PDF di 1 pagina). Verificato identico in camelot 1.0.9 e 2.0.0, quindi non è una regressione: è il comportamento della libreria, che alice-pdf non intercetta. `pdfplumber` invece gestisce il caso. Vale la pena validare il range contro il numero di pagine prima di chiamare camelot.
+
+## Nota per le release notes di 0.2.0
+
+Il commit `dc41ddc` motiva un pin `camelot-py<2.0` che il commit successivo rimuove, con la diagnosi rovesciata. Se le note di rilascio vengono generate dai messaggi di commit, quella frase va tolta a mano: la versione corretta della storia è in `LOG.md`.
+
 ## Rilascio 0.2.0 — da fare a mano (checklist in AGENTS.md)
 
 - [ ] `rm -rf dist build *.egg-info` && `uv build`

@@ -132,10 +132,12 @@ alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
 - No schema/prompt support (unlike mistral vision)
 - Cannot customize extraction logic
 
+**Multi-level headers**: when a table has grouped columns (a header spanning several sub-columns), the levels are joined with ` - ` in the CSV header, e.g. `Higher Education - KA 1`. Both `html` and `markdown` produce the same result, but `html` carries the real colspan/rowspan markup, so prefer it when the header structure is complex.
+
 **Options**:
 
 - `--table-format html`: HTML tables with full markup (default)
-- `--table-format markdown`: Markdown tables (simpler format)
+- `--table-format markdown`: Markdown tables (simpler format). Since 0.2.0 this actually works: earlier releases always returned an empty table.
 - `--extract-header`: Include page headers in output
 - `--extract-footer`: Include page footers in output
 
