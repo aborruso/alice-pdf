@@ -7,7 +7,8 @@
   - mistralai 1.x → **2.9.3**: il pacchetto è ora un namespace, import migrato `mistralai` → `mistralai.client` e `mistralai.utils.retries` → `mistralai.client.utils.retries`. `chat.complete()`, `ocr.process()`, `timeout_ms` e `retry_config` restano invariati
   - `import fitz` → `import pymupdf` (l'alias `fitz` è deprecato in pymupdf 1.28)
   - **camelot-py pinnato a `<2.0`**: la 2.0.0 regredisce sul lattice — 0 tabelle su `sample/test_01.pdf` (landscape) dove la 1.0.9 ne estrae una 38×17; su altri due PDF cambia il conteggio righe (39→40)
-  - Verifica: 41/41 test verdi + output CSV reali identici alla baseline pre-upgrade su camelot e pdfplumber (mistral-ocr differisce solo per la non determinatezza dell'API)
+  - Verifica: 43/43 test verdi (aggiunti 2 test sul branch `--api-key`), install e estrazione verificate su Python 3.12 e 3.13, `uv.lock` rigenerato, `--engine mistral` (Pixtral) provato contro l'API reale con l'SDK 2.x
+  - Verifica precedente: 41/41 test verdi + output CSV reali identici alla baseline pre-upgrade su camelot e pdfplumber (mistral-ocr differisce solo per la non determinatezza dell'API)
 
 ## 2026-08-19
 

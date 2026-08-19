@@ -427,3 +427,37 @@ def test_cli_all_options_combined(mock_extract_tables):
         assert call_kwargs['dpi'] == 200
         assert call_kwargs['merge_output'] is True
         assert call_kwargs['custom_prompt'] == 'Custom prompt'
+
+
+def test_cli_api_key_rejected_by_non_mistral_engine(mock_extract_tables):
+    """--api-key is shared by mistral and mistral-ocr, but invalid elsewhere."""
+    with patch.object(sys, 'argv', [
+        'alice-pdf',
+        'test.pdf',
+        'output/',
+        '--engine',
+        'pdfplumber',
+        '--api-key',
+        'test_key'
+    ]), patch.dict('os.environ', {'ALICE_PDF_IGNORE_ENV': '1'}, clear=True):
+        result = main()
+        assert result == 1
+        mock_extract_tables.assert_not_called()
+
+
+def test_cli_api_key_accepted_by_mistral_ocr():
+    """--api-key must not be rejected when the engine is mistral-ocr."""
+    with patch('alice_pdf.mistral_ocr_extractor.extract_tables_with_mistral_ocr') as mock_ocr, \
+         patch.object(sys, 'argv', [
+             'alice-pdf',
+             'test.pdf',
+             'output/',
+             '--engine',
+             'mistral-ocr',
+             '--api-key',
+             'test_key'
+         ]), patch.dict('os.environ', {'ALICE_PDF_IGNORE_ENV': '1'}, clear=True):
+        mock_ocr.return_value = 1
+        result = main()
+        assert result == 0
+        mock_ocr.assert_called_once()
