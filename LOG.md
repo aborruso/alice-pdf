@@ -2,6 +2,8 @@
 
 ## 2026-08-19
 
+- Release 0.2.0: merge in `main`, tag `v0.2.0`, release GitHub pubblicata. **Upload su PyPI ancora da fare a mano**: `.venv/bin/python -m twine upload dist/alice_pdf-0.2.0*`
+- Checklist di rilascio corretta in `AGENTS.md`: `rm -rf dist build *.egg-info` in zsh non pulisce niente (un glob senza corrispondenze aborta il comando), e `twine upload dist/*` tenta di ricaricare le release precedenti rimaste in `dist/`
 - README riscritto sui punti rimasti indietro: quinto motore `mistral-ocr` con le sue opzioni, sezione "How it works" che sotto il titolo "Camelot engine (default)" descriveva in realtà il motore Mistral, `.env` documentato come dipendente da `uv run` quando dipende solo dalla directory corrente, e pdfplumber dato per funzionante sui PDF scansionati (legge il layer di testo, non fa OCR)
 - Fix: `--pages` oltre l'ultima pagina non fa più crashare camelot con `IndexError`
   - Le pagine inesistenti vengono scartate con un warning; se non ne resta nessuna, errore esplicito invece dell'eccezione della libreria

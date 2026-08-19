@@ -53,10 +53,10 @@ Keep this managed block so 'openspec update' can refresh the instructions.
 
 ## Release Checklist (PyPI + GitHub tag/release)
 - Bump version in `pyproject.toml` **and** `alice_pdf/__init__.py` (keep them in sync).
-- Clean build artifacts: `rm -rf dist build *.egg-info`.
+- Clean build artifacts: `rm -rf dist build; rm -rf ./*.egg-info(N)` (in zsh un glob senza corrispondenze aborta l'intero comando, quindi `rm -rf dist build *.egg-info` lascia `dist/` piena).
 - Build sdist+wheel: `python3 -m build` (or `uv build`).
 - Sanity check: `python3 -m twine check dist/*`.
-- Publish to PyPI: `python3 -m twine upload dist/*` (or `--repository testpypi` first).
+- Publish to PyPI: `python3 -m twine upload dist/alice_pdf-X.Y.Z*` (or `--repository testpypi` first). Indicare la versione: con `dist/*` si ricaricano anche i pacchetti delle release precedenti rimasti nella cartella.
 - Update docs/examples for install/flags if changed (README, docs/cli-tests/*).
 - Commit release changes (version, docs, CLI flags) with a message like `release: X.Y.Z`.
 - Tag annotated: `git tag -a vX.Y.Z -m "Release X.Y.Z"` and push main + tags.
