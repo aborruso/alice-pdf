@@ -19,6 +19,49 @@ from .extractor import pdf_page_to_base64, natural_sort_key
 logger = logging.getLogger(__name__)
 
 
+def count_html_header_rows(html_content):
+    """
+    Count the <tr> rows inside <thead>.
+
+    Mistral OCR emits multi-level headers (colspan/rowspan) as several rows in
+    <thead>: passing only the first one to pandas leaves the others in the data.
+
+    Args:
+        html_content: HTML string containing table markup
+
+    Returns:
+        Number of header rows, 1 when no <thead> is present
+    """
+    try:
+        from lxml import html as lxml_html
+
+        tree = lxml_html.fromstring(html_content)
+        return max(1, len(tree.xpath("//thead/tr")))
+    except Exception as e:
+        logger.debug(f"Could not count header rows, assuming 1: {e}")
+        return 1
+
+
+def flatten_column_names(columns):
+    """
+    Flatten a pandas MultiIndex of column names into plain strings.
+
+    Levels repeated by rowspan and pandas' "Unnamed: ..." placeholders are
+    dropped, so ("Country", "Country") becomes "Country" and
+    ("Higher Education", "KA 1") becomes "Higher Education - KA 1".
+    """
+    flat = []
+    for col in columns:
+        parts = []
+        for level in col:
+            level = str(level).strip()
+            if not level or level.startswith("Unnamed:") or level in parts:
+                continue
+            parts.append(level)
+        flat.append(" - ".join(parts) if parts else "")
+    return flat
+
+
 def parse_html_table_to_dataframe(html_content):
     """
     Parse HTML table to DataFrame using pandas.
@@ -30,17 +73,79 @@ def parse_html_table_to_dataframe(html_content):
         DataFrame with parsed table data, empty DataFrame on failure
     """
     try:
+        header_rows = count_html_header_rows(html_content)
+        header = list(range(header_rows)) if header_rows > 1 else 0
+
         # pandas.read_html returns list of DataFrames
         # Use StringIO to avoid FutureWarning about literal HTML
-        dfs = pd.read_html(StringIO(html_content), header=0)
+        dfs = pd.read_html(StringIO(html_content), header=header)
         if dfs:
-            return dfs[0]
+            df = dfs[0]
+            if isinstance(df.columns, pd.MultiIndex):
+                df.columns = flatten_column_names(df.columns)
+            return df
         else:
             logger.warning("No tables found in HTML content")
             return pd.DataFrame()
     except Exception as e:
         logger.error(f"Failed to parse HTML table: {e}")
         logger.debug(f"HTML content: {html_content[:500]}...")
+        return pd.DataFrame()
+
+
+def parse_markdown_table_to_dataframe(markdown_content):
+    """
+    Parse a markdown table to DataFrame.
+
+    Markdown carries no colspan/rowspan, so a multi-level header arrives as a
+    first row with gaps: the empty cells are filled from the value on their
+    left, which is what the gaps stand for. Use --table-format html when the
+    table has multi-level headers.
+
+    Args:
+        markdown_content: markdown string containing a pipe table
+
+    Returns:
+        DataFrame with parsed table data, empty DataFrame on failure
+    """
+    try:
+        rows = []
+        for line in markdown_content.splitlines():
+            line = line.strip()
+            if not line.startswith("|"):
+                continue
+            cells = [cell.strip() for cell in line.strip("|").split("|")]
+            # Skip the |---|---| separator row
+            if all(set(cell) <= set("-: ") and cell for cell in cells):
+                continue
+            rows.append(cells)
+
+        if not rows:
+            logger.warning("No table rows found in markdown content")
+            return pd.DataFrame()
+
+        header = []
+        last = ""
+        for cell in rows[0]:
+            # An empty cell continues the span of the header on its left
+            last = cell or last
+            header.append(last)
+
+        body = rows[1:]
+        # A spanned first row (duplicated labels) followed by a row whose first
+        # cell is empty means the second row is the lower header level, not data
+        spanned = len(set(header)) < len(header)
+        if spanned and body and not body[0][0]:
+            header = [
+                f"{top} - {sub}".strip(" -") if sub else top
+                for top, sub in zip(header, body[0])
+            ]
+            body = body[1:]
+
+        return pd.DataFrame(body, columns=header)
+    except Exception as e:
+        logger.error(f"Failed to parse markdown table: {e}")
+        logger.debug(f"Markdown content: {markdown_content[:500]}...")
         return pd.DataFrame()
 
 
@@ -207,14 +312,7 @@ def extract_tables_with_mistral_ocr(
                 if table_format == "html":
                     df = parse_html_table_to_dataframe(table_obj.content)
                 else:
-                    # Markdown parsing - fallback to simple approach
-                    logger.warning(f"  Markdown parsing not fully implemented, using basic conversion")
-                    try:
-                        df = pd.read_csv(pd.compat.StringIO(table_obj.content), sep="|", skipinitialspace=True)
-                        df = df.dropna(axis=1, how='all')  # Remove empty columns from markdown separators
-                    except Exception as e:
-                        logger.error(f"  Failed to parse markdown table: {e}")
-                        df = pd.DataFrame()
+                    df = parse_markdown_table_to_dataframe(table_obj.content)
 
                 if df.empty:
                     logger.info(f"  Table {table_idx}: empty, skipping")

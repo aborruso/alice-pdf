@@ -38,17 +38,19 @@ Lavoro non committato in albero: `alice_pdf/mistral_ocr_extractor.py` (nuovo mot
 - [x] `requires-python >=3.11`, classifiers 3.11/3.12/3.13, versione 0.2.0, `uv.lock` rigenerato
 - [x] verify: 43/43 test verdi; output CSV reali byte-identici alla baseline su camelot e pdfplumber, su Python 3.12 e 3.13
 
-### ❌ camelot 2.0.0 NON adottata
+### camelot 2.0.0 adottata (dopo una diagnosi sbagliata)
 
-Pinnata a `>=1.0.9,<2.0`. Su `sample/test_01.pdf` (landscape, A4 apaesato) il flavor lattice trova **0 tabelle** dove la 1.0.9 ne estrae una 38×17; nessun parametro la recupera (`backend` ghostscript/poppler/pdfium, `line_scale`, `process_background`, flavor `hybrid`/`network` — tutti 0). Su `test.pdf` e `2024_PATRIMONIO` cambia il conteggio righe (39→40). Escluse come cause opencv 5 (provato downgrade a 4.11: invariato) e pandas 3 (camelot 1.0.9 + pandas 3.0.5 funziona).
+In un primo momento avevo pinnato `<2.0` credendo a una regressione: su `sample/test_01.pdf` la 2.0.0 trova 0 tabelle dove la 1.0.9 ne trovava una 38×17. Il confronto era viziato — **`test_01.pdf` è una scansione** (121 caratteri estraibili in tutta la pagina, la tabella è un'immagine) e il CSV della 1.0.9 conteneva **solo celle vuote**. La 2.0.0 che non restituisce nulla si comporta meglio.
 
-Da fare: aprire una issue upstream con `sample/test_01.pdf` come riproduttore, poi rivalutare.
+Sui PDF nativi la 2.0.0 vince: su `test.pdf` e `2024_PATRIMONIO` recupera la riga di header persa dalla 1.0.9 (40 righe / 560 celle piene contro 39 / 466); su `2019` e `_05112025153637` è identica.
+
+Lezione: una baseline va guardata dentro, non solo confrontata per md5. Due file vuoti sono byte-identici.
 
 ## Bug pre-esistenti emersi, NON corretti (fuori scope)
 
 1. ~~`cli.py:201` — auto-switch che scavalca `--engine camelot` esplicito.~~ **RISOLTO** 2026-08-19: default di `--engine` portato a `None`, risolto a `camelot` dopo il controllo.
-2. `mistral-ocr` riemette il sotto-header come prima riga di dati, oltre ad averlo già fuso nell'header del CSV.
-3. `pdfplumber` non trova tabelle su `sample/test_01.pdf` (già così prima dell'upgrade).
+2. ~~`mistral-ocr` riemette il sotto-header come prima riga di dati.~~ **RISOLTO** 2026-08-19, insieme al parser markdown che era rotto da sempre (`pd.compat.StringIO`).
+3. ~~`pdfplumber` non trova tabelle su `sample/test_01.pdf`.~~ **NON è un bug**: quel PDF è una scansione, non c'è testo da estrarre. Per quel file servono `mistral-ocr` o `textract`.
 
 ## Rilascio 0.2.0 — da fare a mano (checklist in AGENTS.md)
 
