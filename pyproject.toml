@@ -33,6 +33,7 @@ dependencies = [
     "boto3>=1.26.0",
     "camelot-py>=1.0.9",
     "pdfplumber>=0.11.0",
+    "lxml>=5.0.0",
 ]
 
 [project.optional-dependencies]

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-08-19
+
+- Nuovo motore `mistral-ocr` (Mistral OCR 3, endpoint `/v1/ocr`)
+  - `alice_pdf/mistral_ocr_extractor.py`, opzioni CLI `--table-format {html,markdown}`, `--extract-header`, `--extract-footer`
+  - Aggiunta dipendenza `lxml` per il parsing delle tabelle HTML
+  - Documentazione aggiornata: `docs/best-practices.md`, `CLAUDE.md`
+- Fix validazione CLI: `--api-key` è condivisa da `mistral` e `mistral-ocr`, non più trattata come esclusiva di un solo motore
+  - Prima `--engine mistral --api-key ...` falliva con "only compatible with --engine mistral-ocr" (12 test rossi)
+- Test: 41/41 verdi
+
 ## 2025-12-03
 
 - Release 0.1.3

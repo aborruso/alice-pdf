@@ -45,10 +45,13 @@ Examples:
   # Merge all tables into one CSV
   alice-pdf input.pdf output/ --merge
 
-  # Use Mistral for scanned PDFs (requires MISTRAL_API_KEY env var)
-  alice-pdf input.pdf output/ --engine mistral
+  # Use Mistral OCR 3 for best table accuracy (requires MISTRAL_API_KEY)
+  alice-pdf input.pdf output/ --engine mistral-ocr
 
-  # Use Mistral with table schema for better accuracy
+  # Mistral OCR with markdown format and header/footer extraction
+  alice-pdf input.pdf output/ --engine mistral-ocr --table-format markdown --extract-header
+
+  # Use Mistral vision for scanned PDFs with custom prompts
   alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
 
   # Use Camelot stream mode for tables without borders
@@ -56,9 +59,6 @@ Examples:
 
   # Use pdfplumber for robust free extraction (works on native and scanned PDFs)
   alice-pdf input.pdf output/ --engine pdfplumber
-
-  # Use pdfplumber with minimum table size constraints
-  alice-pdf input.pdf output/ --engine pdfplumber --pdfplumber-min-rows 2 --pdfplumber-min-cols 3
         """,
     )
 
@@ -68,7 +68,7 @@ Examples:
     # Engine selection
     parser.add_argument(
         "--engine",
-        choices=["mistral", "textract", "camelot", "pdfplumber"],
+        choices=["mistral", "mistral-ocr", "textract", "camelot", "pdfplumber"],
         default="camelot",
         help="Extraction engine to use (default: camelot - free, no API required)",
     )
@@ -121,6 +121,24 @@ Examples:
         type=int,
         default=60_000,
         help="HTTP read timeout for Mistral API in milliseconds (default: 60000)",
+    )
+
+    # Mistral OCR-specific options
+    parser.add_argument(
+        "--table-format",
+        choices=["html", "markdown"],
+        default="html",
+        help="Table output format for Mistral OCR (default: html)",
+    )
+    parser.add_argument(
+        "--extract-header",
+        action="store_true",
+        help="Extract page headers with Mistral OCR",
+    )
+    parser.add_argument(
+        "--extract-footer",
+        action="store_true",
+        help="Extract page footers with Mistral OCR",
     )
 
     # AWS Textract-specific options
@@ -209,7 +227,11 @@ Examples:
                 ("--schema", bool(args.schema)),
                 ("--prompt", bool(args.prompt)),
                 ("--model", args.model != "pixtral-12b-2409"),
-                ("--api-key", bool(args.api_key or os.getenv("MISTRAL_API_KEY"))),
+            ],
+            "mistral-ocr": [
+                ("--table-format", args.table_format != "html"),
+                ("--extract-header", args.extract_header),
+                ("--extract-footer", args.extract_footer),
             ],
             "textract": [
                 ("--aws-region", bool(args.aws_region)),
@@ -230,7 +252,7 @@ Examples:
     def first_invalid_for(engine):
         """Return first offending flag list for engines that don't match the selected one."""
         options_map = used_options()
-        order = ["mistral", "textract", "camelot", "pdfplumber"]
+        order = ["mistral", "mistral-ocr", "textract", "camelot", "pdfplumber"]
         for other in order:
             if other == engine:
                 continue
@@ -243,6 +265,13 @@ Examples:
         return True
 
     if not first_invalid_for(args.engine):
+        return 1
+
+    # --api-key is shared by the two Mistral engines, so it is checked apart
+    if args.api_key and args.engine not in ("mistral", "mistral-ocr"):
+        logger.error(
+            "Options --api-key are only compatible with --engine mistral or --engine mistral-ocr"
+        )
         return 1
 
     # Route to appropriate engine
@@ -291,6 +320,54 @@ Examples:
                 custom_prompt=custom_prompt,
                 timeout_ms=args.timeout_ms,
                 resume=not args.no_resume,
+            )
+
+            logger.info(f"Extraction complete: {num_tables} tables processed")
+            return 0
+
+        except Exception as e:
+            logger.error(f"Extraction failed: {e}")
+            if args.debug:
+                raise
+            return 1
+
+    elif args.engine == "mistral-ocr":
+        # Import mistral OCR extractor
+        from .mistral_ocr_extractor import extract_tables_with_mistral_ocr
+
+        # Get API key
+        api_key = args.api_key or os.getenv("MISTRAL_API_KEY")
+
+        # Try to load from .env file if not found
+        if not api_key and os.getenv("ALICE_PDF_IGNORE_ENV") != "1":
+            env_file = Path(".env")
+            if env_file.exists():
+                with open(env_file, "r") as f:
+                    for line in f:
+                        line = line.strip()
+                        if line.startswith("MISTRAL_API_KEY="):
+                            api_key = line.split("=", 1)[1].strip().strip('"').strip("'")
+                            break
+
+        if not api_key:
+            logger.error(
+                "API key required for Mistral OCR. Set MISTRAL_API_KEY env var, use --api-key, or add to .env file"
+            )
+            return 1
+
+        try:
+            num_tables = extract_tables_with_mistral_ocr(
+                pdf_path=args.pdf_path,
+                output_dir=args.output_dir,
+                api_key=api_key,
+                pages=args.pages,
+                dpi=args.dpi,
+                merge_output=args.merge,
+                resume=not args.no_resume,
+                table_format=args.table_format,
+                extract_header=args.extract_header,
+                extract_footer=args.extract_footer,
+                timeout_ms=args.timeout_ms,
             )
 
             logger.info(f"Extraction complete: {num_tables} tables processed")

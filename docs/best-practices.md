@@ -72,21 +72,24 @@ Vengono aggiornati automaticamente durante il processo di release.
 
 ## Choosing the Right Engine
 
-alice-pdf supports three extraction engines (`--engine`):
+alice-pdf supports five extraction engines (`--engine`):
 
-### Mistral OCR (default)
+### Mistral Vision (Pixtral)
+
+**Engine**: `--engine mistral`
 
 **When to use**:
 
 - Scanned PDFs or images
-- Complex tables with merged cells or irregular layouts
-- When semantic interpretation of data is needed
+- Complex tables requiring semantic interpretation
+- When you need custom prompts or YAML schemas for guidance
 
 **Pros**:
 
 - Works on any PDF (including scans)
-- Interprets content semantically
+- Interprets content semantically with custom prompts
 - Handles complex layouts
+- Supports YAML schemas for structured extraction
 
 **Cons**:
 
@@ -96,7 +99,63 @@ alice-pdf supports three extraction engines (`--engine`):
 
 **How to optimize**:
 
-**ALWAYS use a YAML schema** for complex tables. Without schema, the API may put data in wrong columns.
+**ALWAYS use a YAML schema** (`--schema`) for complex tables. Without schema, the API may put data in wrong columns.
+
+**Example**:
+
+```bash
+alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
+```
+
+### Mistral OCR 3
+
+**Engine**: `--engine mistral-ocr`
+
+**When to use**:
+
+- **Best-in-class table accuracy** (96.6% vs 84.8% Textract)
+- Complex tables with merged cells, multi-level headers
+- Scanned PDFs or images
+- When you need native HTML output with colspan/rowspan preserved
+
+**Pros**:
+
+- **Highest accuracy** for table extraction
+- Native HTML tables with structural markup (colspan, rowspan)
+- **10x cheaper than Textract** ($2/1000 pages)
+- Optional header/footer extraction
+- Dedicated OCR endpoint optimized for tables
+
+**Cons**:
+
+- Requires Mistral API key (cost per page)
+- No schema/prompt support (unlike mistral vision)
+- Cannot customize extraction logic
+
+**Options**:
+
+- `--table-format html`: HTML tables with full markup (default)
+- `--table-format markdown`: Markdown tables (simpler format)
+- `--extract-header`: Include page headers in output
+- `--extract-footer`: Include page footers in output
+
+**Example**:
+
+```bash
+# Basic usage (HTML tables)
+alice-pdf input.pdf output/ --engine mistral-ocr
+
+# Markdown format with headers
+alice-pdf input.pdf output/ --engine mistral-ocr --table-format markdown --extract-header
+
+# Specific pages with merge
+alice-pdf input.pdf output/ --engine mistral-ocr --pages "1-5" --merge
+```
+
+**When to choose mistral-ocr vs mistral**:
+
+- **Use `mistral-ocr`** when: you need maximum accuracy, tables have complex structure, cost-efficiency matters
+- **Use `mistral`** when: you need custom prompts/schemas, semantic interpretation required, non-table content
 
 ### AWS Textract
 
@@ -143,9 +202,11 @@ alice-pdf supports three extraction engines (`--engine`):
 - `--camelot-flavor lattice`: for tables with borders (default)
 - `--camelot-flavor stream`: for tables without borders
 
-## Writing YAML Schemas for Mistral
+## Writing YAML Schemas for Mistral Vision
 
-A YAML schema is **essential** for accurate extraction with Mistral.
+A YAML schema is **essential** for accurate extraction with Mistral Vision (`--engine mistral`).
+
+**Note**: YAML schemas are NOT supported with Mistral OCR 3 (`--engine mistral-ocr`), which uses a dedicated OCR endpoint without custom prompts.
 
 ### Schema Structure
 
