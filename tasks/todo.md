@@ -46,7 +46,7 @@ Da fare: aprire una issue upstream con `sample/test_01.pdf` come riproduttore, p
 
 ## Bug pre-esistenti emersi, NON corretti (fuori scope)
 
-1. `cli.py:201` — l'auto-switch a mistral scatta quando `args.engine == "camelot"`, che è anche il default: `--engine camelot` esplicito viene comunque scavalcato se è presente `MISTRAL_API_KEY`. Il messaggio dice "Use --engine camelot to force Camelot", ma non funziona.
+1. ~~`cli.py:201` — auto-switch che scavalca `--engine camelot` esplicito.~~ **RISOLTO** 2026-08-19: default di `--engine` portato a `None`, risolto a `camelot` dopo il controllo.
 2. `mistral-ocr` riemette il sotto-header come prima riga di dati, oltre ad averlo già fuso nell'header del CSV.
 3. `pdfplumber` non trova tabelle su `sample/test_01.pdf` (già così prima dell'upgrade).
 

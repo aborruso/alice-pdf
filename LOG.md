@@ -2,12 +2,15 @@
 
 ## 2026-08-19
 
+- Fix: `--engine camelot` esplicito non viene più scavalcato dall'auto-switch a Mistral
+  - Il default di `--engine` era `"camelot"`, indistinguibile dalla scelta esplicita: con `MISTRAL_API_KEY` in ambiente ogni estrazione finiva su Mistral (a pagamento) anche chiedendo esplicitamente Camelot, e il messaggio suggeriva proprio il flag che non funzionava
+  - Ora il default è `None` e viene risolto a `camelot` dopo il controllo; test di regressione verificato rosso senza il fix
 - Aggiornamento dipendenze → 0.2.0 (breaking: **Python ≥3.11**)
   - pandas 2.x → **3.0.5** (impone Python ≥3.11), pymupdf 1.26 → **1.28.2**, pillow → **12.3.0**, boto3 → **1.43.74**, pdfplumber → **0.11.10**, lxml → **6.1.2**, pytest → **9.1.1**
   - mistralai 1.x → **2.9.3**: il pacchetto è ora un namespace, import migrato `mistralai` → `mistralai.client` e `mistralai.utils.retries` → `mistralai.client.utils.retries`. `chat.complete()`, `ocr.process()`, `timeout_ms` e `retry_config` restano invariati
   - `import fitz` → `import pymupdf` (l'alias `fitz` è deprecato in pymupdf 1.28)
   - **camelot-py pinnato a `<2.0`**: la 2.0.0 regredisce sul lattice — 0 tabelle su `sample/test_01.pdf` (landscape) dove la 1.0.9 ne estrae una 38×17; su altri due PDF cambia il conteggio righe (39→40)
-  - Verifica: 43/43 test verdi (aggiunti 2 test sul branch `--api-key`), install e estrazione verificate su Python 3.12 e 3.13, `uv.lock` rigenerato, `--engine mistral` (Pixtral) provato contro l'API reale con l'SDK 2.x
+  - Verifica: 44/44 test verdi (aggiunti 2 test sul branch `--api-key`), install e estrazione verificate su Python 3.12 e 3.13, `uv.lock` rigenerato, `--engine mistral` (Pixtral) provato contro l'API reale con l'SDK 2.x
   - Verifica precedente: 41/41 test verdi + output CSV reali identici alla baseline pre-upgrade su camelot e pdfplumber (mistral-ocr differisce solo per la non determinatezza dell'API)
 
 ## 2026-08-19

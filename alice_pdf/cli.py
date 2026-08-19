@@ -69,7 +69,7 @@ Examples:
     parser.add_argument(
         "--engine",
         choices=["mistral", "mistral-ocr", "textract", "camelot", "pdfplumber"],
-        default="camelot",
+        default=None,
         help="Extraction engine to use (default: camelot - free, no API required)",
     )
 
@@ -198,8 +198,10 @@ Examples:
 
     args = parser.parse_args()
 
-    # Auto-switch to Mistral if user provides Mistral-specific options without setting --engine
-    if args.engine == "camelot":
+    # Auto-switch to Mistral if user provides Mistral-specific options without setting --engine.
+    # args.engine is None only when --engine was not passed at all: an explicit --engine camelot
+    # must never be overridden.
+    if args.engine is None:
         mistral_triggers = any(
             [
                 args.api_key,
@@ -215,6 +217,9 @@ Examples:
                 "Use --engine camelot to force Camelot."
             )
             args.engine = "mistral"
+
+    if args.engine is None:
+        args.engine = "camelot"
 
     if args.debug:
         logging.getLogger().setLevel(logging.DEBUG)
