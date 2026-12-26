@@ -22,19 +22,24 @@ Dedicated to Alice Corona e Marco Corona, and the entire onData community.
 
 Prerequisites: Python 3.11+.
 
-Quick install (pip): `pip install -U alice-pdf`
+Recommended, with [`uv`](https://docs.astral.sh/uv/getting-started/installation/): it installs the command in its own environment, apart from your other Python packages.
 
-Install globally from PyPI (choose one):
+```bash
+uv tool install alice-pdf
+```
 
-- `pip install alice-pdf`
-- `uv tool install alice-pdf` (requires [`uv`](https://docs.astral.sh/uv/getting-started/installation/))
+Or with pip:
+
+```bash
+pip install alice-pdf
+```
 
 Upgrade to the latest release at any time:
 
 ```bash
-pip install -U alice-pdf
-# or
 uv tool upgrade alice-pdf
+# or
+pip install -U alice-pdf
 ```
 
 ## Requirements
