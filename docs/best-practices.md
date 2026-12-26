@@ -107,13 +107,13 @@ alice-pdf supports five extraction engines (`--engine`):
 alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
 ```
 
-### Mistral OCR 3
+### Mistral OCR
 
 **Engine**: `--engine mistral-ocr`
 
 **When to use**:
 
-- **Best-in-class table accuracy** (96.6% vs 84.8% Textract)
+- High table accuracy: Mistral declares 96.6% for OCR 3, against 84.8% for Textract
 - Complex tables with merged cells, multi-level headers
 - Scanned PDFs or images
 - When you need native HTML output with colspan/rowspan preserved
@@ -122,13 +122,14 @@ alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
 
 - **Highest accuracy** for table extraction
 - Native HTML tables with structural markup (colspan, rowspan)
-- **10x cheaper than Textract** ($2/1000 pages)
+- Cheaper than Textract: $4 per 1000 pages with OCR 4.1, the model behind `mistral-ocr-latest` in December 2026, against $15
 - Optional header/footer extraction
 - Dedicated OCR endpoint optimized for tables
 
 **Cons**:
 
 - Requires Mistral API key (cost per page)
+- Can misread characters or silently correct typos of the original: check codes and names
 - No schema/prompt support (unlike mistral vision)
 - Cannot customize extraction logic
 
@@ -237,7 +238,7 @@ alice-pdf rents.pdf output/ --engine tagged
 
 A YAML schema is **essential** for accurate extraction with Mistral Vision (`--engine mistral`).
 
-**Note**: YAML schemas are NOT supported with Mistral OCR 3 (`--engine mistral-ocr`), which uses a dedicated OCR endpoint without custom prompts.
+**Note**: YAML schemas are NOT supported with Mistral OCR (`--engine mistral-ocr`), which uses a dedicated OCR endpoint without custom prompts.
 
 ### Schema Structure
 
@@ -522,7 +523,7 @@ wc -l output/input_merged.csv
 
 ### AWS Textract
 
-- **Cost**: $0.0015 per page (DetectDocumentText)
+- **Cost**: about $0.015 per page (AnalyzeDocument, tables only)
 - **Speed**: 1-3 seconds per page
 - **Limit**: 1000 pages/request
 

@@ -1,6 +1,6 @@
 # CLI utilizzabile da un agente con il solo `--help`
 
-Stato: **implementato il 2026-12-26 sul branch `feat/agent-ready-cli`, PR verso `main`**. Proposta approvata lo stesso giorno. Prove e scelte in `openspec/changes/update-cli-for-agents/`.
+Stato: **chiuso**, unito in `main` il 2026-12-26 con le PR #3 e #4. Proposta approvata lo stesso giorno. Prove e scelte in `openspec/changes/archive/2026-12-26-update-cli-for-agents/`.
 
 - [x] Verifica della CLI attuale → tabella in `proposal.md`
 - [x] Fase 1, comportamento → `tests/test_cli_contract.py`; suite 119/119
@@ -9,11 +9,12 @@ Stato: **implementato il 2026-12-26 sul branch `feat/agent-ready-cli`, PR verso 
 - [x] Fase 4, documentazione → `README.md`, `docs/best-practices.md`, `CLAUDE.md`, `LOG.md`
 - [x] Provati `mistral-ocr` e `textract` contro le API vere il 2026-12-26, 4 pagine: funzionano, trovato e corretto un difetto di textract con più tabelle per pagina
 - [ ] Provare `mistral` contro le API vere (a pagamento)
-- [ ] Dopo il merge: archiviare la proposta OpenSpec, release 0.3.0
+- [x] Proposte OpenSpec archiviate il 2026-12-26
+- [ ] Release 0.3.0
 
 ## Domande aperte
 
-- Nessuna. La fusione di righe in camelot è diventata un'opzione, `--camelot-join-rows` (2026-12-26, branch `feat/camelot-join-rows-option`)
+- Nessuna. La fusione di righe in camelot è diventata un'opzione, `--camelot-join-rows` (2026-12-26, PR #4)
 
 # Motore `tagged` (issue #1)
 
