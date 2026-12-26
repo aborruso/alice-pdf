@@ -168,11 +168,19 @@ def extract_tables_with_textract_api(
     tables = []
 
     for table_idx, table_block in enumerate(table_blocks):
-        # Get table cells
+        # Get the cells of this table: a page can have several
+        cell_ids = {
+            cell_id
+            for relationship in table_block.get("Relationships", [])
+            if relationship.get("Type") == "CHILD"
+            for cell_id in relationship.get("Ids", [])
+        }
         cells = [
             block
             for block in blocks
-            if block["BlockType"] == "CELL" and block.get("Confidence", 0) > 30
+            if block["BlockType"] == "CELL"
+            and block.get("Id") in cell_ids
+            and block.get("Confidence", 0) > 30
         ]  # Filter low confidence cells (lowered threshold)
 
         if not cells:

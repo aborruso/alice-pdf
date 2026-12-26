@@ -7,7 +7,8 @@ Stato: **implementato il 2026-12-26 sul branch `feat/agent-ready-cli`, PR verso 
 - [x] Fase 2, help → esempi gratuiti eseguiti come scritti, quelli a pagamento no
 - [x] Fase 3, prova di accettazione → 4 agenti nuovi in due giri, compito riuscito al primo tentativo
 - [x] Fase 4, documentazione → `README.md`, `docs/best-practices.md`, `CLAUDE.md`, `LOG.md`
-- [ ] Provare `mistral`, `mistral-ocr` e `textract` contro le API vere (a pagamento)
+- [x] Provati `mistral-ocr` e `textract` contro le API vere il 2026-12-26, 4 pagine: funzionano, trovato e corretto un difetto di textract con più tabelle per pagina
+- [ ] Provare `mistral` contro le API vere (a pagamento)
 - [ ] Dopo il merge: archiviare la proposta OpenSpec, release 0.3.0
 
 ## Domande aperte
