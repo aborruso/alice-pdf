@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+- Release 0.4.0: su PyPI. Note su GitHub in bozza, tag `v0.4.0` da creare alla pubblicazione
 - `tagged` avvisa quando una cella è nella colonna sbagliata: confronta i tag con i bordi verticali della pagina, riga per riga. In `--json` i campi `misplaced_cells` e `unchecked_pages`. I CSV non cambiano
   - PDF MUR: 10 celle segnalate, tutte vere; `sample/_05112025153637.pdf`: 8, le due righe note
   - Prova su altri 90 PDF taggati, 431 tabelle: segnalazioni in 8 PDF, controllate a campione e vere. I primi falsi allarmi, dovuti a grafici e mappe, ora diventano «non controllato»

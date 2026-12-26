@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "alice-pdf"
-version = "0.3.0"
+version = "0.4.0"
 description = "Extract tables from PDFs to CSV, with free local engines and OCR services"
 readme = "README.md"
 requires-python = ">=3.11"
