@@ -45,7 +45,8 @@ Core workflow:
 ```
 alice-pdf/
 ├── alice_pdf/          # Main package source code
-│   ├── cli.py          # CLI entry point and argument parsing
+│   ├── cli.py          # CLI entry point, help text and argument parsing
+│   ├── results.py      # Engine results and output files
 │   ├── extractor.py    # Mistral vision engine implementation
 │   ├── mistral_ocr_extractor.py  # Mistral OCR 3 engine (HTML/markdown table parsers)
 │   ├── textract_extractor.py  # AWS Textract engine
@@ -155,6 +156,10 @@ deactivate
 
 Main CLI entry point with argparse configuration.
 
+- **`HELP` is the contract of the CLI**: an AI agent must be able to use the tool from `alice-pdf --help` alone. When you change the behaviour, change `HELP` and `tests/test_cli_contract.py` in the same commit
+- stdout only for the result (paths or `--json`), everything else on stderr. Exit codes: 0 done, 1 runtime error or failed pages, 2 invalid usage
+- The paid engines run only with an explicit `--engine`
+
 - Handles command-line arguments
 - Sets up logging
 - Loads API key from env var or --api-key flag
@@ -171,7 +176,7 @@ Core extraction logic with three main functions:
 
 Key features:
 
-- Clears output directory on each run (extractor.py:154-157)
+- Resumes: pages with a CSV in the output directory are skipped, except the most recent one, which is redone
 - Adds 'page' column to track source pages
 - Standardizes column names (spaces → underscores) before merging
 - Sorts merged output by page number
@@ -250,7 +255,7 @@ Per i developer: Seguire strictly le Conventional Commits per garantire versioni
 
 ## Key Design Decisions
 
-- Output directory is cleared on each run to ensure clean state
+- Output directory is never cleared: `--no-resume` deletes only the CSVs of the PDF being processed
 - Default DPI is 150 for balance between quality and performance
 - JSON parsing handles markdown code blocks (```json) from API responses
 - Column standardization (space → underscore) before merge to handle variations

@@ -204,6 +204,8 @@ alice-pdf input.pdf output/ --engine mistral-ocr --pages "1-5" --merge
 - `--camelot-flavor lattice`: for tables with borders (default)
 - `--camelot-flavor stream`: for tables without borders
 
+**Watch out:** a row with only 1 or 2 filled cells is taken for wrapped text and joined to the next row. A warning says how many rows were joined.
+
 ### Tagged
 
 **Use when:**
@@ -221,7 +223,7 @@ alice-pdf input.pdf output/ --engine mistral-ocr --pages "1-5" --merge
 
 **Limitations:**
 
-- Tags can be missing or wrong: check the output, and use `pdfplumber` if it does not match the PDF
+- Tags can be missing or wrong, and cells then end up in another column without warnings: compare the output with `pdfplumber`. In the example below it happens in two rows, on pages 11 and 12
 - A row split by a page change stays split, and the tags may put the second part in the wrong column
 - No resume: the PDF is always reprocessed
 
@@ -368,7 +370,7 @@ notes:
 EOF
 
 # 2. Run extraction
-alice-pdf input.pdf output/ --schema schema.yaml
+alice-pdf input.pdf output/ --engine mistral --schema schema.yaml
 ```
 
 ### Specific Pages
@@ -409,7 +411,7 @@ alice-pdf input.pdf output/ --merge
 alice-pdf input.pdf output/ --debug
 
 # Increase timeout for slow pages
-alice-pdf input.pdf output/ --timeout-ms 120000  # 2 minutes
+alice-pdf input.pdf output/ --engine mistral-ocr --timeout-ms 120000  # 2 minutes
 ```
 
 ## Troubleshooting
@@ -444,7 +446,7 @@ notes:
 
 ```bash
 # Increase timeout (default 60s)
-alice-pdf input.pdf output/ --timeout-ms 120000
+alice-pdf input.pdf output/ --engine mistral-ocr --timeout-ms 120000
 
 # alice-pdf retries automatically with doubled timeout:
 # - Attempt 1: 60s
@@ -487,14 +489,14 @@ Review output and create `schema.yaml` with:
 
 ```bash
 # Retry first page with schema
-alice-pdf input.pdf test/ --pages 1 --schema schema.yaml
+alice-pdf input.pdf test/ --pages 1 --engine mistral --schema schema.yaml
 ```
 
 ### 4. Full Extraction
 
 ```bash
 # If test OK, extract everything
-alice-pdf input.pdf output/ --schema schema.yaml --merge
+alice-pdf input.pdf output/ --engine mistral --schema schema.yaml --merge
 ```
 
 ### 5. Validation
@@ -564,10 +566,11 @@ notes:
 EOF
 
 # 3. Test schema
-alice-pdf document.pdf test/ --pages 1-3 --schema document_schema.yaml
+alice-pdf document.pdf test/ --pages 1-3 --engine mistral --schema document_schema.yaml
 
 # 4. Full extraction if OK
 alice-pdf document.pdf final_output/ \
+  --engine mistral \
   --schema document_schema.yaml \
   --merge \
   --timeout-ms 90000

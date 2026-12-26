@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
 Extract tables from PDF using pdfplumber.
-pdfplumber provides robust text extraction from both native and scanned PDFs.
+pdfplumber reads the text layer of native PDFs: it does no OCR, so it finds nothing in a scan.
 """
 
 import logging
 import pandas as pd
 from pathlib import Path
 import re
+
+from .results import ExtractionResult
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +97,7 @@ def extract_tables_with_pdfplumber(
         strip_text: Whether to strip whitespace from extracted text
 
     Returns:
-        Number of tables extracted
+        ExtractionResult with the number of tables and the failed pages
     """
     # Import pdfplumber only when needed
     try:
@@ -278,7 +280,8 @@ def extract_tables_with_pdfplumber(
                                 table_count += 1
 
                         except Exception as e:
-                            logger.warning(f"  Failed to process table {table_idx}: {e}")
+                            logger.error(f"  Failed to process table {table_idx}: {e}")
+                            failed_pages.append(page_num + 1)
                             continue
 
                 except Exception as e:
@@ -288,8 +291,7 @@ def extract_tables_with_pdfplumber(
 
     except Exception as e:
         logger.error(f"pdfplumber extraction failed: {e}")
-        import traceback
-        logger.error(traceback.format_exc())
+        logger.debug("Details", exc_info=True)
         raise
 
     # Log statistics
@@ -323,4 +325,4 @@ def extract_tables_with_pdfplumber(
         merged_df.to_csv(merged_file, index=False, encoding="utf-8-sig")
         logger.info(f"Merged all tables into: {merged_file} ({merged_df.shape})")
 
-    return table_count
+    return ExtractionResult(table_count, tuple(dict.fromkeys(failed_pages)))

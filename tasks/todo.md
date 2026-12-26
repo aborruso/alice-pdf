@@ -1,6 +1,22 @@
+# CLI utilizzabile da un agente con il solo `--help`
+
+Stato: **implementato il 2026-12-26 sul branch `feat/agent-ready-cli`, PR verso `main`**. Proposta approvata lo stesso giorno. Prove e scelte in `openspec/changes/update-cli-for-agents/`.
+
+- [x] Verifica della CLI attuale → tabella in `proposal.md`
+- [x] Fase 1, comportamento → `tests/test_cli_contract.py`; suite 119/119
+- [x] Fase 2, help → esempi gratuiti eseguiti come scritti, quelli a pagamento no
+- [x] Fase 3, prova di accettazione → 4 agenti nuovi in due giri, compito riuscito al primo tentativo
+- [x] Fase 4, documentazione → `README.md`, `docs/best-practices.md`, `CLAUDE.md`, `LOG.md`
+- [ ] Provare `mistral`, `mistral-ocr` e `textract` contro le API vere (a pagamento)
+- [ ] Dopo il merge: archiviare la proposta OpenSpec, release 0.3.0
+
+## Domande aperte
+
+- Nessuna: la fusione di righe in camelot diventa un'opzione, in una PR a parte (deciso il 2026-12-26)
+
 # Motore `tagged` (issue #1)
 
-Stato: **implementato il 2026-12-26 sul branch `feat/tagged-engine`, PR unica verso `main`**. Proposta approvata lo stesso giorno. Dettagli e scelte in `openspec/changes/add-tagged-engine/` (`proposal.md`, `design.md`, `tasks.md`).
+Stato: **chiuso**, unito in `main` il 2026-12-26 con la PR #2. Proposta approvata lo stesso giorno. Dettagli e scelte in `openspec/changes/archive/2026-12-26-add-tagged-engine/` (`proposal.md`, `design.md`, `tasks.md`).
 
 - [x] Fattibilità → verificata il 2026-12-26: prototipo della issue sul PDF MUR, 2691 righe × 4 celle in 10 s; baseline 54/54 test verdi
 - [x] Fase 1, PDF di test → `tests/fixtures/tagged/`, controllati con `pdfinfo -struct-text`
@@ -8,7 +24,7 @@ Stato: **implementato il 2026-12-26 sul branch `feat/tagged-engine`, PR unica ve
 - [x] Fase 3, controlli → PDF MUR con 2690 righe più header, uguale a `pdfinfo`; suite 74/74
 - [x] Fase 4, documentazione → `README.md`, `docs/best-practices.md`, `CLAUDE.md`, `LOG.md`
 - [x] Fase 5, avviso negli altri motori → `has_tagged_tables()` in `alice_pdf/tagged_extractor.py`, con test
-- [ ] Dopo il merge: archiviare la proposta OpenSpec
+- [x] Proposta OpenSpec archiviata il 2026-12-26
 
 ## Rimandati
 

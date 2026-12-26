@@ -2,6 +2,16 @@
 
 ## 2026-12-26
 
+- CLI utilizzabile da un agente con il solo `--help` (cambiamenti non retrocompatibili, prossima versione 0.3.0)
+  - Help riscritto a mano in `alice_pdf/cli.py`; test del contratto in `tests/test_cli_contract.py`
+  - `--json`; su stdout solo il risultato, avanzamento ed errori su stderr
+  - Uscita 0 riuscito, 1 errore o pagine fallite, 2 uso non valido. Prima 401 su tutte le pagine dava 0
+  - Senza `--engine` si usa sempre camelot: `MISTRAL_API_KEY` in ambiente non fa più passare a Mistral
+  - `--no-resume` cancella solo i CSV del PDF in lavorazione, con tutti i motori. Prima `mistral-ocr` cancellava tutti i CSV della cartella e gli altri nessuno
+  - Prova di accettazione con agenti nuovi: compito riuscito al primo tentativo, help corretto sui punti che hanno segnalato
+  - camelot avvisa quando unisce righe con 1 o 2 celle piene alla successiva (comportamento presente dal 2025-11-27, finora silenzioso)
+- **Fix dati persi**: camelot salvava solo la prima tabella di ogni pagina, dichiarandole tutte. Chi ha estratto PDF con più tabelle per pagina deve rifare l'estrazione con `--no-resume`
+- Fix: mistral e textract cancellavano un CSV dell'ultima pagina fatta anche se non era fra quelle richieste, e di una pagina con più tabelle ne toglievano una sola
 - Nuovo motore `--engine tagged` (issue #1): legge le tabelle dalla struttura dei PDF taggati, un CSV per tabella logica
   - `alice_pdf/tagged_extractor.py`, nessuna dipendenza nuova; gestisce `RowSpan`/`ColSpan`, `RoleMap`, header su più livelli, tabelle annidate, righe di lunghezza diversa
   - Verifica sul PDF MUR della issue: 2690 righe più header, identiche a `pdfinfo -struct-text` a meno degli spazi, in 12 s

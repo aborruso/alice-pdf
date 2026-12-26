@@ -211,7 +211,7 @@ def test_extract_tables_page_range(mock_shutil, mock_fitz, mock_mistral_class):
 
         # Should process 3 pages
         assert mock_client.chat.complete.call_count == 3
-        assert num_tables == 3
+        assert num_tables.tables == 3
 
 
 @patch('alice_pdf.extractor.Mistral')
@@ -303,4 +303,4 @@ def test_extract_tables_empty_response():
                 pages="1"
             )
 
-            assert num_tables == 0
+            assert num_tables.tables == 0
