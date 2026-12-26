@@ -1,7 +1,7 @@
 # Alice PDF
 [![PyPI](https://img.shields.io/pypi/v/alice-pdf.svg)](https://pypi.org/project/alice-pdf/)
 
-CLI tool to extract tables from PDFs using **Camelot** (default, free), **Mistral OCR 3**, **Mistral vision** (Pixtral), **AWS Textract**, or **pdfplumber**, and convert them to machine-readable CSV files.
+CLI tool to extract tables from PDFs using **Camelot** (default, free), **Mistral OCR 3**, **Mistral vision** (Pixtral), **AWS Textract**, **pdfplumber**, or the structure of **tagged PDFs**, and convert them to machine-readable CSV files.
 
 Dedicated to Alice Corona e Marco Corona, and the entire onData community.
 
@@ -9,7 +9,7 @@ Dedicated to Alice Corona e Marco Corona, and the entire onData community.
 
 ## Features
 
-- **Five extraction engines**: Camelot (free, local, native PDFs), Mistral OCR 3 (highest table accuracy, scanned PDFs), Mistral vision (schema-driven), AWS Textract (managed service), pdfplumber (free, local, tolerant of irregular borders)
+- **Six extraction engines**: Camelot (free, local, native PDFs), Mistral OCR 3 (highest table accuracy, scanned PDFs), Mistral vision (schema-driven), AWS Textract (managed service), pdfplumber (free, local, tolerant of irregular borders), tagged (free, local, reads the tables declared in tagged PDFs)
 - **Scanned PDFs need an OCR engine** (`mistral-ocr` or `textract`): Camelot and pdfplumber read the text layer and find nothing in a scan
 - Extract tables from multi-page PDFs
 - Support page selection (ranges or lists)
@@ -65,6 +65,11 @@ uv tool upgrade alice-pdf
 - Works on native PDFs only: it reads the text layer, it does not OCR
 - Handles complex table structures better than Camelot
 - Free and local extraction
+
+**For tagged engine:**
+
+- Python 3.11+
+- A tagged PDF whose tables are tagged too: `pdfinfo input.pdf | grep Tagged` tells if the PDF is tagged
 
 **For Textract engine:**
 
@@ -146,6 +151,9 @@ alice-pdf input.pdf output/ --engine pdfplumber
 # Extract with pdfplumber with minimum table size constraints
 alice-pdf input.pdf output/ --engine pdfplumber --pdfplumber-min-rows 2 --pdfplumber-min-cols 3
 
+# Read the tables declared in a tagged PDF
+alice-pdf input.pdf output/ --engine tagged
+
 # Extract with Camelot (local, fast for native PDFs)
 alice-pdf input.pdf output/ --engine camelot --camelot-flavor stream
 
@@ -169,11 +177,11 @@ alice-pdf input.pdf output/ --debug
 
 **Common:**
 
-- `--engine {mistral,mistral-ocr,textract,camelot,pdfplumber}`: Extraction engine (default: camelot)
+- `--engine {mistral,mistral-ocr,textract,camelot,pdfplumber,tagged}`: Extraction engine (default: camelot)
 - `--pages`: Pages to process (default: all). Examples: "1", "1-3", "1,3,5"
 - `--dpi`: Image resolution (default: 150)
 - `-m, --merge`: Merge all tables into single CSV
-- `--no-resume`: Clear output and reprocess all pages
+- `--no-resume`: Clear output and reprocess all pages (the tagged engine always reprocesses)
 - `-d, --debug`: Enable debug logging
 
 **Mistral OCR 3-specific:**
@@ -389,6 +397,14 @@ alice-pdf document.pdf output/ \
 - You want local extraction with no API costs
 - Camelot fails to detect tables properly
 
+**Use tagged when:**
+
+- The PDF is tagged, for example exported from Word or LibreOffice with structure tags
+- A table spans many pages: you get one CSV per table (`{name}_table{n}.csv`), not one per page
+- Text overflows the cell borders and the other engines cut it
+
+Rows and cells are read as they are tagged, so the result is as good as the tags. A row split by a page change stays split in two rows. If the PDF has no tagged tables the command fails and suggests pdfplumber. The other engines tell you when a PDF has tagged tables.
+
 ## Project Structure
 
 ```
@@ -400,6 +416,7 @@ alice-pdf/
 │   ├── textract_extractor.py  # AWS Textract engine
 │   ├── camelot_extractor.py   # Camelot engine
 │   ├── pdfplumber_extractor.py # pdfplumber engine
+│   ├── tagged_extractor.py    # Tagged PDF engine
 │   └── prompt_generator.py    # YAML schema to prompt converter
 ├── docs/               # Documentation
 │   └── best-practices.md  # Comprehensive usage guide

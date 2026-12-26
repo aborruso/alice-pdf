@@ -32,7 +32,7 @@ def main():
 
     parser = argparse.ArgumentParser(
         prog="alice-pdf",
-        description="Extract tables from PDFs using Camelot (default), Mistral OCR, AWS Textract, or pdfplumber",
+        description="Extract tables from PDFs using Camelot (default), Mistral OCR, AWS Textract, pdfplumber, or PDF structure tags",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
@@ -59,6 +59,9 @@ Examples:
 
   # Use pdfplumber for robust free extraction (works on native and scanned PDFs)
   alice-pdf input.pdf output/ --engine pdfplumber
+
+  # Read the tables declared in a tagged PDF (one CSV per table, even across pages)
+  alice-pdf input.pdf output/ --engine tagged
         """,
     )
 
@@ -68,7 +71,7 @@ Examples:
     # Engine selection
     parser.add_argument(
         "--engine",
-        choices=["mistral", "mistral-ocr", "textract", "camelot", "pdfplumber"],
+        choices=["mistral", "mistral-ocr", "textract", "camelot", "pdfplumber", "tagged"],
         default=None,
         help="Extraction engine to use (default: camelot - free, no API required)",
     )
@@ -279,6 +282,15 @@ Examples:
         )
         return 1
 
+    if args.engine != "tagged":
+        from .tagged_extractor import has_tagged_tables
+
+        if has_tagged_tables(args.pdf_path):
+            logger.info(
+                "This PDF declares its tables in its tags: --engine tagged can read them directly "
+                "(free, local) and may be more accurate"
+            )
+
     # Route to appropriate engine
     if args.engine == "mistral":
         # Get API key
@@ -471,6 +483,26 @@ Examples:
                 min_rows=args.pdfplumber_min_rows,
                 min_cols=args.pdfplumber_min_cols,
                 strip_text=args.pdfplumber_strip_text,
+            )
+
+            logger.info(f"Extraction complete: {num_tables} tables processed")
+            return 0
+
+        except Exception as e:
+            logger.error(f"Extraction failed: {e}")
+            if args.debug:
+                raise
+            return 1
+
+    elif args.engine == "tagged":
+        from .tagged_extractor import extract_tables_with_tagged
+
+        try:
+            num_tables = extract_tables_with_tagged(
+                pdf_path=args.pdf_path,
+                output_dir=args.output_dir,
+                pages=args.pages,
+                merge_output=args.merge,
             )
 
             logger.info(f"Extraction complete: {num_tables} tables processed")

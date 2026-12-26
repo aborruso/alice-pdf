@@ -1,6 +1,22 @@
+# Motore `tagged` (issue #1)
+
+Stato: **implementato il 2026-12-26 sul branch `feat/tagged-engine`, PR unica verso `main`**. Proposta approvata lo stesso giorno. Dettagli e scelte in `openspec/changes/add-tagged-engine/` (`proposal.md`, `design.md`, `tasks.md`).
+
+- [x] Fattibilità → verificata il 2026-12-26: prototipo della issue sul PDF MUR, 2691 righe × 4 celle in 10 s; baseline 54/54 test verdi
+- [x] Fase 1, PDF di test → `tests/fixtures/tagged/`, controllati con `pdfinfo -struct-text`
+- [x] Fase 2, motore e CLI → `tests/test_tagged_extractor.py`, test rossi e poi verdi
+- [x] Fase 3, controlli → PDF MUR con 2690 righe più header, uguale a `pdfinfo`; suite 74/74
+- [x] Fase 4, documentazione → `README.md`, `docs/best-practices.md`, `CLAUDE.md`, `LOG.md`
+- [x] Fase 5, avviso negli altri motori → `has_tagged_tables()` in `alice_pdf/tagged_extractor.py`, con test
+- [ ] Dopo il merge: archiviare la proposta OpenSpec
+
+## Rimandati
+
+- Ricomporre le righe spezzate da un cambio pagina
+
 # Aggiornamento dipendenze → alice-pdf 0.2.0
 
-Stato: **piano proposto, non eseguito**. Attendo conferma prima di partire.
+Stato: **chiuso**. Release 0.2.0 pubblicata (2026-08-19).
 
 ## Contesto rilevato
 
@@ -60,7 +76,7 @@ Il commit `dc41ddc` motiva un pin `camelot-py<2.0` che il commit successivo rimu
 
 ## Rilascio 0.2.0 — da fare a mano (checklist in AGENTS.md)
 
-- [ ] `rm -rf dist build *.egg-info` && `uv build`
-- [ ] `twine check dist/*` → `twine upload dist/*`
-- [ ] merge del branch `feat/mistral-ocr-engine`, tag `v0.2.0`, GitHub Release
+- [x] build: superata, i pacchetti 0.2.0 sono su PyPI
+- [x] upload: 0.2.0 presente su PyPI (verificato il 2026-12-26 su pypi.org)
+- [x] merge, tag `v0.2.0` e GitHub Release: fatti il 2026-08-19
 
