@@ -12,7 +12,7 @@ Stato: **implementato il 2026-12-26 sul branch `feat/agent-ready-cli`, PR verso 
 
 ## Domande aperte
 
-- Nessuna: la fusione di righe in camelot diventa un'opzione, in una PR a parte (deciso il 2026-12-26)
+- Nessuna. La fusione di righe in camelot è diventata un'opzione, `--camelot-join-rows` (2026-12-26, branch `feat/camelot-join-rows-option`)
 
 # Motore `tagged` (issue #1)
 

@@ -215,6 +215,7 @@ Without `--engine` the engine is always Camelot. The paid engines run only when 
   - `lattice`: For tables with visible borders
   - `stream`: For tables without borders (whitespace-based)
 - `--camelot-split-text`: Split text spanning multiple cells (useful for complex tables with merged cells)
+- `--camelot-join-rows`: Join each row with only 1 or 2 filled cells to the next one, with a warning. Only for tables where long text breaks onto a row of its own: it also joins real rows
 
 **pdfplumber-specific:**
 

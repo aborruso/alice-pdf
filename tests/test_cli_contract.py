@@ -75,6 +75,7 @@ def test_help_lists_every_option_and_choice():
     (["--schema", "a.yaml"], "--engine mistral"),
     (["--api-key", "k"], "--engine mistral"),
     (["--engine", "tagged", "--camelot-flavor", "stream"], "--engine camelot"),
+    (["--engine", "pdfplumber", "--camelot-join-rows"], "--engine camelot"),
 ])
 def test_invalid_usage(run, tmp_path, args, message):
     code, out, err = run(THREE_PAGES, tmp_path / "out", *args)
@@ -198,8 +199,12 @@ def test_all_tables_of_a_page_are_saved(run, tmp_path, engine):
     assert [f["reused"] for f in again["files"]] == [True, True]
 
 
-def test_camelot_warns_when_it_joins_rows(run, tmp_path):
-    _, _, err = run(THREE_PAGES, tmp_path)
+def test_camelot_joins_rows_only_on_request(run, tmp_path):
+    _, out, err = run(THREE_PAGES, tmp_path / "default", "--json")
+    assert sum(f["rows"] for f in json.loads(out)["files"]) == 14
+    assert "joined to the next row" not in err
+    _, out, err = run(THREE_PAGES, tmp_path / "join", "--camelot-join-rows", "--json")
+    assert sum(f["rows"] for f in json.loads(out)["files"]) < 14
     assert "joined to the next row" in err
 
 
