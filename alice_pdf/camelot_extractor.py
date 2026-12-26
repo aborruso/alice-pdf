@@ -172,6 +172,7 @@ def extract_tables_with_camelot(
     merge_output=False,
     resume=True,
     split_text=False,
+    join_rows=False,
 ):
     """
     Extract tables from PDF using Camelot.
@@ -184,6 +185,7 @@ def extract_tables_with_camelot(
         merge_output: If True, merge all tables into single CSV
         resume: If True, skip pages that already have output files
         split_text: If True, split text that spans multiple cells
+        join_rows: If True, join the rows with only 1 or 2 filled cells to the next row
 
     Returns:
         ExtractionResult with the number of tables and the failed pages
@@ -289,7 +291,8 @@ def extract_tables_with_camelot(
 
             # Merge wrapped rows AFTER removing header and ensuring unique columns
             rows_before = len(df)
-            df = merge_wrapped_rows(df)
+            if join_rows:
+                df = merge_wrapped_rows(df)
             if len(df) < rows_before:
                 logger.warning(
                     f"Page {page_num}: {rows_before - len(df)} row(s) with only 1 or 2 filled cells were "

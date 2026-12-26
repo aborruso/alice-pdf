@@ -203,8 +203,7 @@ alice-pdf input.pdf output/ --engine mistral-ocr --pages "1-5" --merge
 
 - `--camelot-flavor lattice`: for tables with borders (default)
 - `--camelot-flavor stream`: for tables without borders
-
-**Watch out:** a row with only 1 or 2 filled cells is taken for wrapped text and joined to the next row. A warning says how many rows were joined.
+- `--camelot-join-rows`: for tables where long text breaks onto a row of its own. It joins each row with only 1 or 2 filled cells to the next one, so it also joins real rows: a warning says how many
 
 ### Tagged
 

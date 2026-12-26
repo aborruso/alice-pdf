@@ -43,9 +43,7 @@ FIRST STEPS
 WHICH ENGINE
   camelot      default. PDF with text and tables with borders. For tables without
                borders add --camelot-flavor stream, which can also take a title or
-               plain text for a table. A row with only 1 or 2 filled cells is joined to the
-               next row, with a warning: in tables with few columns or many empty cells use
-               another engine
+               plain text for a table
   tagged       PDF that declares its tables in its tags ("has_tagged_tables": true in the
                JSON output). Best choice for a table that spans many pages: one CSV for the
                whole table. If the tags are wrong, some cells end up in another column
@@ -84,6 +82,9 @@ OPTIONS FOR ONE ENGINE (usage error with another engine, unless noted)
     --camelot-flavor NAME          lattice (tables with borders) or stream (without).
                                    Default lattice
     --camelot-split-text           split text that crosses several cells
+    --camelot-join-rows            join each row with only 1 or 2 filled cells to the next
+                                   one, with a warning. Only for tables where long text
+                                   breaks onto a row of its own: it also joins real rows
   pdfplumber
     --pdfplumber-min-rows N        skip tables with fewer rows, default 1
     --pdfplumber-min-cols N        skip tables with fewer columns, default 1
@@ -281,6 +282,7 @@ def build_parser():
 
     parser.add_argument("--camelot-flavor", choices=["lattice", "stream"], default="lattice")
     parser.add_argument("--camelot-split-text", action="store_true")
+    parser.add_argument("--camelot-join-rows", action="store_true")
 
     parser.add_argument("--pdfplumber-min-rows", type=_positive_int, default=1)
     parser.add_argument("--pdfplumber-min-cols", type=_positive_int, default=1)
@@ -314,6 +316,7 @@ def _check_engine_options(parser, args):
         ("camelot",): [
             ("--camelot-flavor", args.camelot_flavor != "lattice"),
             ("--camelot-split-text", args.camelot_split_text),
+            ("--camelot-join-rows", args.camelot_join_rows),
         ],
         ("pdfplumber",): [
             ("--pdfplumber-min-rows", args.pdfplumber_min_rows != 1),
@@ -412,7 +415,8 @@ def _prepare(args, pages):
             from .camelot_extractor import extract_tables_with_camelot
 
             return lambda: extract_tables_with_camelot(
-                **common, flavor=args.camelot_flavor, resume=resume, split_text=args.camelot_split_text,
+                **common, flavor=args.camelot_flavor, resume=resume,
+                split_text=args.camelot_split_text, join_rows=args.camelot_join_rows,
             )
 
         if args.engine == "pdfplumber":

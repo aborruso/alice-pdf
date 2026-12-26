@@ -2,6 +2,7 @@
 
 ## 2026-12-26
 
+- camelot non unisce più alla riga successiva le righe con 1 o 2 celle piene: lo fa solo con `--camelot-join-rows`. Il comportamento, attivo dal 2025-11-27, fondeva righe vere: sul PDF MUR 2503 righe invece di 2625 (nel PDF sono 2690)
 - CLI utilizzabile da un agente con il solo `--help` (cambiamenti non retrocompatibili, prossima versione 0.3.0)
   - Help riscritto a mano in `alice_pdf/cli.py`; test del contratto in `tests/test_cli_contract.py`
   - `--json`; su stdout solo il risultato, avanzamento ed errori su stderr
