@@ -1,9 +1,10 @@
 # `tagged`: avviso sulle celle nella colonna sbagliata
 
-Stato: **implementato il 2026-12-26, branch `feat/tagged-column-check`, PR verso `main`**. Dettagli in `openspec/changes/add-tagged-column-check/`.
+Stato: **avviso chiuso**, unito in `main` il 2026-12-26 con la PR #6. Dettagli in `openspec/changes/archive/2026-12-26-add-tagged-column-check/`.
 
 - [x] Controllo dei tag con la posizione, solo avviso → `tests/test_tagged_extractor.py`, prova su 92 PDF
-- [ ] Dopo il merge: archiviare la proposta OpenSpec
+- [x] Proposta OpenSpec archiviata il 2026-12-26
+- [ ] Pubblicarlo in una nuova versione: su PyPI la 0.3.0 non ha l'avviso
 - [ ] Opzione per spostare le celle segnalate nella colonna giusta
 - [ ] Ricomporre le righe spezzate da un cambio pagina: solo a richiesta. Sul PDF MUR sono almeno 27
 
