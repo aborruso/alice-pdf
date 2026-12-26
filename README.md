@@ -395,7 +395,7 @@ curl -L -o rents.pdf https://raw.githubusercontent.com/aborruso/alice-pdf/main/s
 alice-pdf rents.pdf output/ --engine tagged
 ```
 
-You get a single file, `output/rents_table0.csv`, with 205 rows and the right column names. Two rows, on pages 11 and 12, have cells in the wrong column because the PDF tags them so: compare with `--engine pdfplumber` to find such cases.
+You get a single file, `output/rents_table0.csv`, with 205 rows and the right column names. Two rows, on pages 11 and 12, have cells in the wrong column because the PDF tags them so: the command tells you which ones.
 
 ## Choosing an engine
 
@@ -437,7 +437,7 @@ You get a single file, `output/rents_table0.csv`, with 205 rows and the right co
 - A table spans many pages: you get one CSV per table (`{name}_table{n}.csv`), not one per page
 - Text overflows the cell borders and the other engines cut it
 
-Rows and cells are read as they are tagged, so the result is as good as the tags. A row split by a page change stays split in two rows. If the PDF has no tagged tables the command fails and suggests pdfplumber. The other engines tell you when a PDF has tagged tables.
+Rows and cells are read as they are tagged, so the result is as good as the tags. Where the table has vertical borders, alice-pdf compares the tags with the position of the text, and lists the cells that look out of place on stderr and in `misplaced_cells` with `--json`. It does not move them. A row split by a page change stays split in two rows. If the PDF has no tagged tables the command fails and suggests pdfplumber. The other engines tell you when a PDF has tagged tables.
 
 **If the PDF has text, start from the free engines.** On four hard pages of a 98-page native PDF (109 rows, compared with its tags), the rows with the right values were 105 with pdfplumber, 105 with `mistral-ocr`, 104 with Textract and 93 with Camelot. The errors differ: the free engines cut or join cells, the OCR engines misread characters (`191` read as `19`) or silently correct typos of the original.
 

@@ -175,6 +175,8 @@ def test_json_output(run, tmp_path):
              "columns": ["page", "A", "B"], "reused": False},
         ],
         "merged": str(tmp_path / "libreoffice_merged.csv"),
+        "misplaced_cells": [],
+        "unchecked_pages": [],
         "error": None,
     }
 

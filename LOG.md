@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+- `tagged` avvisa quando una cella è nella colonna sbagliata: confronta i tag con i bordi verticali della pagina, riga per riga. In `--json` i campi `misplaced_cells` e `unchecked_pages`. I CSV non cambiano
+  - PDF MUR: 10 celle segnalate, tutte vere; `sample/_05112025153637.pdf`: 8, le due righe note
+  - Prova su altri 90 PDF taggati, 431 tabelle: segnalazioni in 8 PDF, controllate a campione e vere. I primi falsi allarmi, dovuti a grafici e mappe, ora diventano «non controllato»
 - Release 0.3.0: pubblicata su PyPI, tag `v0.3.0` e release GitHub. File su PyPI identici a quelli provati (SHA-256)
 - Documentazione: `mistral-ocr` usa `mistral-ocr-latest`, oggi OCR 4.1 e non OCR 3; prezzi aggiornati dai listini (4 USD ogni 1000 pagine, Textract 15), nell'help l'ordine di grandezza dei costi
 - Confronto su 4 pagine difficili del PDF MUR, 109 righe, riferimento i tag: pdfplumber 105, `mistral-ocr` 105, textract 104, camelot 93

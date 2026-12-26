@@ -223,7 +223,8 @@ alice-pdf input.pdf output/ --engine mistral-ocr --pages "1-5" --merge
 
 **Limitations:**
 
-- Tags can be missing or wrong, and cells then end up in another column without warnings: compare the output with `pdfplumber`. In the example below it happens in two rows, on pages 11 and 12
+- Tags can be missing or wrong, and cells then end up in another column. Where the table has vertical borders these cells are listed on stderr and in `misplaced_cells` with `--json`, but not moved: in the example below, two rows on pages 11 and 12
+- Without clear borders the check is not possible: the pages are in `unchecked_pages`, and it is worth comparing the output with `pdfplumber`
 - A row split by a page change stays split, and the tags may put the second part in the wrong column
 - No resume: the PDF is always reprocessed
 
