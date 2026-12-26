@@ -5,7 +5,7 @@ Stato: **avviso chiuso**, unito in `main` il 2026-12-26 con la PR #6. Dettagli i
 - [x] Controllo dei tag con la posizione, solo avviso → `tests/test_tagged_extractor.py`, prova su 92 PDF
 - [x] Proposta OpenSpec archiviata il 2026-12-26
 - [x] Versione 0.4.0 su PyPI (2026-12-26)
-- [ ] Tag `v0.4.0` e pubblicazione delle note su GitHub, ora in bozza
+- [x] Tag `v0.4.0` e release GitHub (2026-12-26)
 - [ ] Opzione per spostare le celle segnalate nella colonna giusta
 - [ ] Ricomporre le righe spezzate da un cambio pagina: solo a richiesta. Sul PDF MUR sono almeno 27
 
