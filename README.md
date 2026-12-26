@@ -363,6 +363,17 @@ alice-pdf document.pdf output/ \
   --debug
 ```
 
+### Example 7: tagged PDF, ready to try
+
+A 15-page PDF exported from Excel, with one table across all pages:
+
+```bash
+curl -L -o rents.pdf https://raw.githubusercontent.com/aborruso/alice-pdf/main/sample/_05112025153637.pdf
+alice-pdf rents.pdf output/ --engine tagged
+```
+
+You get a single file, `output/rents_table0.csv`, with 205 rows and the right column names.
+
 ## Choosing an engine
 
 **Use Mistral OCR 3 (`mistral-ocr`) when:**
