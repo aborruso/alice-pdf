@@ -10,7 +10,7 @@ Stato: **chiuso**, unito in `main` il 2026-12-26 con le PR #3 e #4. Proposta app
 - [x] Provati `mistral-ocr` e `textract` contro le API vere il 2026-12-26, 4 pagine: funzionano, trovato e corretto un difetto di textract con più tabelle per pagina
 - [ ] Provare `mistral` contro le API vere (a pagamento)
 - [x] Proposte OpenSpec archiviate il 2026-12-26
-- [ ] Release 0.3.0: versione su `main`, note in bozza su GitHub (2026-12-26). Mancano: upload su PyPI, tag `v0.3.0`, pubblicazione della bozza
+- [x] Release 0.3.0: su PyPI, tag `v0.3.0` e release GitHub (2026-12-26)
 
 ## Domande aperte
 

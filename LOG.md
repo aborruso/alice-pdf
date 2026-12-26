@@ -2,7 +2,7 @@
 
 ## 2026-12-26
 
-- Release 0.3.0: versione, `uv.lock` e pacchetti pronti, note in bozza su GitHub. Upload su PyPI da fare a mano: `uvx twine upload dist/alice_pdf-0.3.0*`
+- Release 0.3.0: pubblicata su PyPI, tag `v0.3.0` e release GitHub. File su PyPI identici a quelli provati (SHA-256)
 - Documentazione: `mistral-ocr` usa `mistral-ocr-latest`, oggi OCR 4.1 e non OCR 3; prezzi aggiornati dai listini (4 USD ogni 1000 pagine, Textract 15), nell'help l'ordine di grandezza dei costi
 - Confronto su 4 pagine difficili del PDF MUR, 109 righe, riferimento i tag: pdfplumber 105, `mistral-ocr` 105, textract 104, camelot 93
 - **Fix dati persi**: con textract, in una pagina con più tabelle ogni CSV mescolava le celle di tutte, e le righe di una coprivano quelle dell'altra. Trovato provando `mistral-ocr` e `textract` contro le API vere su 4 pagine del PDF MUR; entrambi i motori funzionano
