@@ -8,7 +8,9 @@ A tagged PDF declares its tables (Table > TR > TH/TD), so rows and cells are rea
 import logging
 import re
 from collections import defaultdict
+from itertools import groupby
 from pathlib import Path
+from typing import NamedTuple
 
 import pandas as pd
 import pdfplumber
@@ -51,6 +53,7 @@ class _StructureTree:
         self.role_map = resolve1(self.root.get("RoleMap")) or {} if self.root else {}
         self.page_numbers = {}
         self.chars = {}
+        self.lines = {}
 
     def load_text(self, pdf):
         """Read the characters of all pages: the slow part, not needed to look for tables."""
@@ -60,6 +63,12 @@ class _StructureTree:
         for page in pdf.pages:
             for char in page.chars:
                 self.chars[page.page_number, char.get("mcid")].append(char)
+            # Vertical lines, without the edges of the page and the curves of charts and maps
+            self.lines[page.page_number] = [
+                (edge["x0"], edge["top"], edge["bottom"])
+                for edge in page.edges
+                if edge["orientation"] == "v" and edge["object_type"] != "curve_edge" and 1 < edge["x0"] < page.width - 1
+            ]
             page.close()
 
     def tag(self, node):
@@ -147,15 +156,96 @@ class _StructureTree:
         return 1
 
 
+class _Row(NamedTuple):
+    page: int
+    is_header: bool
+    values: list
+    misplaced: list  # (declared column, actual column, text), columns from 0
+    unchecked: bool  # it has text, but its borders do not match its cells
+
+
+def _borders(lines, top, bottom):
+    """Return the x of the vertical lines that cross most of a horizontal band."""
+    crossing = sorted(
+        (x, min(bottom, line_bottom) - max(top, line_top))
+        for x, line_top, line_bottom in lines
+        if min(bottom, line_bottom) > max(top, line_top)
+    )
+    groups = []  # a border can be drawn as several lines close to each other
+    for x, height in crossing:
+        if groups and x - groups[-1][-1][0] <= 6:
+            groups[-1].append((x, height))
+        else:
+            groups.append([(x, height)])
+    return [
+        sum(x for x, _ in group) / len(group)
+        for group in groups
+        if sum(height for _, height in group) >= 0.5 * (bottom - top)
+    ]
+
+
+def _check_row(lines, owners, cells):
+    """Compare the declared column of each cell with the borders drawn on the page.
+
+    Args:
+        lines: vertical lines of the page
+        owners: for each column of the row, the cell that covers it
+        cells: cell -> (text, characters on the page, True if it covers several rows)
+
+    Returns:
+        (misplaced cells, True if the check was not possible)
+    """
+    if not cells:
+        return [], False
+    chars = [c for _, chars, tall in cells.values() if not tall for c in chars]
+    chars = chars or [c for _, chars, _ in cells.values() for c in chars]
+    borders = _borders(lines, min(c["top"] for c in chars), max(c["bottom"] for c in chars))
+
+    drawn = []  # (cell, its first column), as the borders divide the row
+    column = 0
+    for owner, columns in groupby(owners):
+        drawn.append((owner, column))
+        column += len(list(columns))
+    if len(borders) != len(drawn) + 1:
+        return [], True
+
+    def position(x):
+        return sum(1 for border in borders if border <= x + 2) - 1
+
+    misplaced = []
+    actual_columns = []
+    steps = set()
+    for declared, (owner, column) in enumerate(drawn):
+        if owner not in cells:
+            continue
+        text, chars, _ = cells[owner]
+        start = min(c["x0"] for c in chars)
+        centre = (start + max(c["x1"] for c in chars)) / 2
+        actual = position(start)
+        actual_columns.append(actual)
+        steps.add(actual - declared)
+        # Text that overflows a border is not misplaced: both points must be elsewhere
+        if declared not in (actual, position(centre)) and 0 <= actual < len(drawn):
+            misplaced.append((column, drawn[actual][1], text))
+    # Lines that belong to something else, such as a chart: two cells between the same borders, or
+    # the whole row moved by the same step
+    if misplaced and len(actual_columns) > 1:
+        if len(set(actual_columns)) < len(actual_columns) or len(steps) == 1:
+            return [], True
+    return misplaced, False
+
+
 def _read_table(tree, table, table_page):
-    """Return the rows of a table as (page, is_header, values), with merged cells repeated."""
+    """Return the rows of a table, with merged cells repeated."""
     rows = []
-    open_spans = {}  # column -> [rows still covered, value]
+    open_spans = {}  # column -> [rows still covered, value, cell]
     lengths = set()
     last_page = table_page or 1
 
     for row, row_page in tree.find(table, {"TR"}, table_page):
         values = []
+        owners = []
+        cells = {}
         header = []
         page = None
 
@@ -166,6 +256,7 @@ def _read_table(tree, table, table_page):
                 if not span[0]:
                     del open_spans[len(values)]
                 values.append(span[1])
+                owners.append(span[2])
 
         for cell, cell_page in tree.find(row, {"TH", "TD"}, row_page):
             fill_open_spans()
@@ -174,44 +265,99 @@ def _read_table(tree, table, table_page):
             if text:
                 header.append(tree.tag(cell) == "TH")
             row_span = tree.span(cell, "RowSpan")
+            cell_id = (len(rows), len(values))
+            if text:
+                cells[cell_id] = (cell, cell_page, text, text_page, row_span > 1)
             for _ in range(tree.span(cell, "ColSpan")):
                 if row_span > 1:
-                    open_spans[len(values)] = [row_span - 1, text]
+                    open_spans[len(values)] = [row_span - 1, text, cell_id]
                 values.append(text)
+                owners.append(cell_id)
         fill_open_spans()
 
         last_page = page or last_page
         lengths.add(len(values))
-        rows.append((last_page, bool(header) and all(header), values))
+        on_page = {}
+        for cell_id, (cell, cell_page, text, text_page, tall) in cells.items():
+            if text_page == last_page:
+                chars = [
+                    c
+                    for content_page, content in tree.content(cell, cell_page)
+                    if content and content_page == last_page
+                    for c in content
+                    if c["text"].strip()
+                ]
+                on_page[cell_id] = (text, chars, tall)
+        check = _check_row(tree.lines[last_page], owners, on_page)
+        rows.append(_Row(last_page, bool(header) and all(header), values, *check))
 
     if len(lengths) > 1:
         logger.warning(f"  Rows with a different number of cells ({sorted(lengths)}): padding the shorter ones")
     width = max(lengths, default=0)
-    return [(page, header, values + [""] * (width - len(values))) for page, header, values in rows]
+    return [row._replace(values=row.values + [""] * (width - len(row.values))) for row in rows]
 
 
 def _to_dataframe(rows):
-    """Split header and data, and add the page column."""
+    """Return the data with the page column, and the number of rows used as header."""
     header_rows = 0
-    while header_rows < len(rows) and rows[header_rows][1]:
+    while header_rows < len(rows) and rows[header_rows].is_header:
         header_rows += 1
     if header_rows == len(rows):  # every cell is a TH: only the first row can be the header
         header_rows = 1
 
     if not header_rows:
         # No TH: same rule as the pdfplumber engine
-        filled = [sum(1 for value in values if value) for _, _, values in rows]
+        filled = [sum(1 for value in row.values if value) for row in rows]
         if filled[0] and filled[0] >= 0.8 * sum(filled) / len(filled):
             header_rows = 1
 
     names = []
-    for i in range(len(rows[0][2])):
-        levels = [values[i] for _, _, values in rows[:header_rows] if values[i]]
+    for i in range(len(rows[0].values)):
+        levels = [row.values[i] for row in rows[:header_rows] if row.values[i]]
         # dict.fromkeys drops the repetitions left by merged header cells
         names.append(" ".join(dict.fromkeys(levels)) or f"col_{i}")
 
-    data = [[page] + values for page, _, values in rows[header_rows:]]
-    return pd.DataFrame(data, columns=make_unique_columns(["page"] + names))
+    data = [[row.page] + row.values for row in rows[header_rows:]]
+    return pd.DataFrame(data, columns=make_unique_columns(["page"] + names)), header_rows
+
+
+def _describe_misplaced(rows, header_rows, df, path):
+    """Return the misplaced cells of a table as they are found in its CSV."""
+    csv_row = {index: n for n, index in enumerate(df.index, start=1)}
+    names = list(df.columns)
+    return [
+        {
+            "path": str(path),
+            "page": row.page,
+            "row": csv_row.get(i - header_rows, 0),  # 0 is the header
+            "column": names[declared + 1],
+            "actual_column": names[actual + 1],
+            "text": text,
+        }
+        for i, row in enumerate(rows)
+        if i < header_rows or i - header_rows in csv_row
+        for declared, actual, text in row.misplaced
+    ]
+
+
+def _warn_columns(misplaced, unchecked):
+    if misplaced:
+        logger.warning(
+            f"{len(misplaced)} cell(s) may be in the wrong column: the tags of the PDF do not match the position "
+            "on the page. The CSV follows the tags"
+        )
+        for cell in misplaced[:20]:
+            logger.warning(
+                f"  Page {cell['page']}, row {cell['row']}: \"{cell['text'][:60]}\" is in "
+                f"\"{cell['column'][:40]}\", on the page it is under \"{cell['actual_column'][:40]}\""
+            )
+        if len(misplaced) > 20:
+            logger.warning(f"  ... and {len(misplaced) - 20} more: see misplaced_cells with --json")
+    if unchecked:
+        logger.info(
+            "Columns not checked, or only in part, for lack of matching borders on page(s): "
+            + ", ".join(map(str, unchecked))
+        )
 
 
 def has_tagged_tables(pdf_path):
@@ -240,7 +386,8 @@ def extract_tables_with_tagged(pdf_path, output_dir, pages="all", merge_output=F
         merge_output: If True, merge all tables into single CSV
 
     Returns:
-        ExtractionResult with the number of tables and the failed pages
+        ExtractionResult with the number of tables, the cells that may be in the wrong column and the
+        pages where this could not be checked
 
     Raises:
         ValueError: the PDF is not tagged, has no tagged tables, or no selected page exists
@@ -259,19 +406,22 @@ def extract_tables_with_tagged(pdf_path, output_dir, pages="all", merge_output=F
         selected = set(_parse_page_numbers(selection, len(pdf.pages)))
         tables = [_read_table(tree, table, page) for table, page in tree.tables(tree.root)]
 
-    tables = [rows for rows in tables if rows and rows[0][2]]
+    tables = [rows for rows in tables if rows and rows[0].values]
     if not tables:
         raise ValueError("The PDF is tagged, but its structure tree has no tables. Try --engine pdfplumber")
 
     # Numbered on the whole document, so that names do not depend on the selected pages
     dataframes = {}
+    misplaced = []
     for n, rows in enumerate(tables):
-        df = _to_dataframe(rows)
+        df, header_rows = _to_dataframe(rows)
         if pages != "all":
             df = df[df["page"].isin(selected)]
             if df.empty:
                 continue
         dataframes[n] = df
+        misplaced += _describe_misplaced(rows, header_rows, df, output_dir / f"{pdf_path.stem}_table{n}.csv")
+    unchecked = sorted({row.page for rows in tables for row in rows if row.unchecked and row.page in selected})
 
     output_dir.mkdir(parents=True, exist_ok=True)
     for previous in list_table_files(output_dir, pdf_path.stem):
@@ -296,4 +446,7 @@ def extract_tables_with_tagged(pdf_path, output_dir, pages="all", merge_output=F
         merged_df.to_csv(merged_file, index=False, encoding="utf-8-sig")
         logger.info(f"Merged all tables into: {merged_file} ({merged_df.shape})")
 
-    return ExtractionResult(len(dataframes))
+    _warn_columns(misplaced, unchecked)
+    return ExtractionResult(
+        len(dataframes), misplaced_cells=tuple(misplaced), unchecked_pages=tuple(unchecked)
+    )

@@ -1,0 +1,4 @@
+- [x] 1. Failing tests → verify: red
+- [x] 2. Check, JSON fields, stderr → verify: green
+- [x] 3. Two real PDFs: exactly the known errors. Other tagged PDFs, not made by Word: false alarms looked at one by one
+- [x] 4. Help, `README.md`, `docs/best-practices.md`, `LOG.md`

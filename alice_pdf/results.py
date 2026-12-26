@@ -6,10 +6,15 @@ from typing import NamedTuple
 
 
 class ExtractionResult(NamedTuple):
-    """Outcome of an extraction: number of tables and pages (from 1) that failed."""
+    """Outcome of an extraction: number of tables and pages (from 1) that failed.
+
+    The last two fields are None when the engine does not check the columns: only tagged does.
+    """
 
     tables: int
     failed_pages: tuple = ()
+    misplaced_cells: tuple | None = None
+    unchecked_pages: tuple | None = None
 
 
 class OutputFile(NamedTuple):

@@ -46,8 +46,9 @@ WHICH ENGINE
                plain text for a table
   tagged       PDF that declares its tables in its tags ("has_tagged_tables": true in the
                JSON output). Best choice for a table that spans many pages: one CSV for the
-               whole table. If the tags are wrong, some cells end up in another column
-               without warnings: compare with pdfplumber
+               whole table. If the tags are wrong, some cells end up in another column:
+               where the table has vertical borders these cells are listed in
+               "misplaced_cells" and on stderr, but not moved. Compare with pdfplumber
   pdfplumber   PDF with text and irregular borders, or when camelot finds nothing
   mistral-ocr  scanned PDF (pages are images). PAID, about 0.4 dollars for 100 pages
   mistral      scanned PDF that needs instructions (--schema or --prompt). PAID
@@ -149,6 +150,14 @@ OUTPUT
                        "page" is null with tagged. "rows" does not count the header.
                        "columns" includes "page". "reused": true for a file of a previous run
     merged             path, or null
+    misplaced_cells    only tagged, null with the other engines. Cells whose text is under
+                       another column on the page:
+                       [{"path","page","row","column","actual_column","text"}]. "column" is
+                       where the CSV has the value, "actual_column" where the page shows it.
+                       "row" counts from 1 the rows of data of the CSV, 0 is the header.
+                       The exit code stays 0
+    unchecked_pages    only tagged, null with the other engines. Pages where some rows could
+                       not be checked, because the borders are missing or unclear
     error              null, or the message of the error
   stderr         progress, warnings and errors. With exit code 2 stdout is empty.
 
@@ -476,7 +485,11 @@ def _run(parser, args, result):
 
     completed = False
     try:
-        result["failed_pages"] = sorted(extract().failed_pages)
+        outcome = extract()
+        result["failed_pages"] = sorted(outcome.failed_pages)
+        for key in ("misplaced_cells", "unchecked_pages"):
+            value = getattr(outcome, key)
+            result[key] = None if value is None else list(value)
         completed = True
     finally:
         # The files already written are listed even if the engine stops halfway
@@ -522,6 +535,8 @@ def main():
         "has_tagged_tables": None,
         "files": [],
         "merged": None,
+        "misplaced_cells": None,
+        "unchecked_pages": None,
         "error": None,
     }
     try:
