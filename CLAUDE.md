@@ -37,6 +37,7 @@ Core workflow:
 - `camelot` (default): Local, free extraction for native PDFs (camelot-py 2.x). Use `--camelot-flavor {lattice,stream}`. Does NOT work on scanned PDFs (requires extractable text): `sample/test_01.pdf` is one, and returns no tables by design.
 - `mistral`: OCR via Pixtral vision for scanned PDFs. Supports `--schema` and `--prompt`. Requires MISTRAL_API_KEY.
 - `mistral-ocr`: **NEW** OCR via Mistral OCR 3 for best-in-class table accuracy (96.6% vs 84.8% Textract). Uses dedicated `/v1/ocr` endpoint. Native HTML/markdown tables with colspan/rowspan. 10x cheaper than Textract. NO schema/prompt support. Requires MISTRAL_API_KEY.
+- `tagged`: Reads tables from the structure tree of tagged PDFs (`Table` > `TR` > `TH`/`TD`). Free, local. One CSV per logical table (`{stem}_table{n}.csv`), always reprocessed. Fails on PDFs without tagged tables. Test PDFs are rebuilt with `tests/fixtures/tagged/build.py`.
 - `textract`: AWS Textract for managed extraction. **ALWAYS requires `--aws-region` flag** (e.g., `--aws-region eu-west-1`), even if AWS credentials are configured. Credentials via env or flags (`--aws-access-key-id`, `--aws-secret-access-key`).
 
 ## Project Structure
@@ -49,6 +50,7 @@ alice-pdf/
 │   ├── mistral_ocr_extractor.py  # Mistral OCR 3 engine (HTML/markdown table parsers)
 │   ├── textract_extractor.py  # AWS Textract engine
 │   ├── camelot_extractor.py   # Camelot engine
+│   ├── tagged_extractor.py    # Tagged PDF engine
 │   └── prompt_generator.py    # YAML schema to prompt converter
 ├── docs/               # Documentation
 │   └── best-practices.md  # Comprehensive usage guide

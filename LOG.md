@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26
+
+- Nuovo motore `--engine tagged` (issue #1): legge le tabelle dalla struttura dei PDF taggati, un CSV per tabella logica
+  - `alice_pdf/tagged_extractor.py`, nessuna dipendenza nuova; gestisce `RowSpan`/`ColSpan`, `RoleMap`, header su più livelli, tabelle annidate, righe di lunghezza diversa
+  - Verifica sul PDF MUR della issue: 2690 righe più header, identiche a `pdfinfo -struct-text` a meno degli spazi, in 12 s
+  - PDF di test generati con LibreOffice, Typst e a mano (`tests/fixtures/tagged/build.py`)
+  - Gli altri motori avvisano, prima di estrarre, se il PDF ha tabelle taggate; il motore scelto non cambia
+  - Limite: le righe spezzate da un cambio pagina restano spezzate
+
 ## 2026-08-19
 
 - Release 0.2.0: merge in `main`, tag `v0.2.0`, release GitHub pubblicata. **Upload su PyPI ancora da fare a mano**: `.venv/bin/python -m twine upload dist/alice_pdf-0.2.0*`

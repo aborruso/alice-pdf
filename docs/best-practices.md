@@ -204,6 +204,34 @@ alice-pdf input.pdf output/ --engine mistral-ocr --pages "1-5" --merge
 - `--camelot-flavor lattice`: for tables with borders (default)
 - `--camelot-flavor stream`: for tables without borders
 
+### Tagged
+
+**Use when:**
+
+- PDF is tagged (`pdfinfo input.pdf | grep Tagged`) and its tables are tagged (`pdfinfo -struct-text input.pdf | grep Table`)
+- A table spans many pages
+- Other engines merge rows or cut text that overflows a cell
+
+**How it works:**
+
+- Reads rows and cells from the PDF structure tree: nothing is inferred from lines or positions
+- Writes one CSV per table (`input_table0.csv`), with the page of each row in the `page` column
+- Repeats the value of merged cells in every cell they cover
+- Uses `TH` cells as column names; without them, the first row if it is filled enough
+
+**Limitations:**
+
+- Tags can be missing or wrong: check the output, and use `pdfplumber` if it does not match the PDF
+- A row split by a page change stays split, and the tags may put the second part in the wrong column
+- No resume: the PDF is always reprocessed
+
+**Try it** on a 15-page tagged PDF, with one table across all pages. The result is a single CSV with 205 rows, `output/rents_table0.csv`:
+
+```bash
+curl -L -o rents.pdf https://raw.githubusercontent.com/aborruso/alice-pdf/main/sample/_05112025153637.pdf
+alice-pdf rents.pdf output/ --engine tagged
+```
+
 ## Writing YAML Schemas for Mistral Vision
 
 A YAML schema is **essential** for accurate extraction with Mistral Vision (`--engine mistral`).
