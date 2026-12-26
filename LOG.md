@@ -2,6 +2,9 @@
 
 ## 2026-12-26
 
+- Documentazione: `mistral-ocr` usa `mistral-ocr-latest`, oggi OCR 4.1 e non OCR 3; prezzi aggiornati dai listini (4 USD ogni 1000 pagine, Textract 15), nell'help l'ordine di grandezza dei costi
+- Confronto su 4 pagine difficili del PDF MUR, 109 righe, riferimento i tag: pdfplumber 105, `mistral-ocr` 105, textract 104, camelot 93
+- **Fix dati persi**: con textract, in una pagina con più tabelle ogni CSV mescolava le celle di tutte, e le righe di una coprivano quelle dell'altra. Trovato provando `mistral-ocr` e `textract` contro le API vere su 4 pagine del PDF MUR; entrambi i motori funzionano
 - camelot non unisce più alla riga successiva le righe con 1 o 2 celle piene: lo fa solo con `--camelot-join-rows`. Il comportamento, attivo dal 2025-11-27, fondeva righe vere: sul PDF MUR 2503 righe invece di 2625 (nel PDF sono 2690)
 - CLI utilizzabile da un agente con il solo `--help` (cambiamenti non retrocompatibili, prossima versione 0.3.0)
   - Help riscritto a mano in `alice_pdf/cli.py`; test del contratto in `tests/test_cli_contract.py`

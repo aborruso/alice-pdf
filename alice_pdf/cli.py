@@ -49,9 +49,11 @@ WHICH ENGINE
                whole table. If the tags are wrong, some cells end up in another column
                without warnings: compare with pdfplumber
   pdfplumber   PDF with text and irregular borders, or when camelot finds nothing
-  mistral-ocr  scanned PDF (pages are images). PAID
+  mistral-ocr  scanned PDF (pages are images). PAID, about 0.4 dollars for 100 pages
   mistral      scanned PDF that needs instructions (--schema or --prompt). PAID
-  textract     scanned PDF, with an AWS account. PAID
+  textract     scanned PDF, with an AWS account. PAID, about 1.5 dollars for 100 pages
+  Prices of December 2026: check them. These services can misread characters or correct
+  typos without warnings, so on a PDF with text they are not better than the free engines.
   A scan has no text to read: camelot stops with an error, the other free engines find no
   tables. When a page has some text but the table is an image, camelot too finds no tables.
 

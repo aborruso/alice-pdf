@@ -36,7 +36,7 @@ Core workflow:
 
 - `camelot` (default): Local, free extraction for native PDFs (camelot-py 2.x). Use `--camelot-flavor {lattice,stream}`. Does NOT work on scanned PDFs (requires extractable text): `sample/test_01.pdf` is one, and returns no tables by design.
 - `mistral`: OCR via Pixtral vision for scanned PDFs. Supports `--schema` and `--prompt`. Requires MISTRAL_API_KEY.
-- `mistral-ocr`: **NEW** OCR via Mistral OCR 3 for best-in-class table accuracy (96.6% vs 84.8% Textract). Uses dedicated `/v1/ocr` endpoint. Native HTML/markdown tables with colspan/rowspan. 10x cheaper than Textract. NO schema/prompt support. Requires MISTRAL_API_KEY.
+- `mistral-ocr`: OCR via the current Mistral OCR model (`mistral-ocr-latest`, OCR 4.1 in December 2026). Uses dedicated `/v1/ocr` endpoint. Native HTML/markdown tables with colspan/rowspan. $4 per 1000 pages, Textract $15 (December 2026). NO schema/prompt support. Requires MISTRAL_API_KEY.
 - `tagged`: Reads tables from the structure tree of tagged PDFs (`Table` > `TR` > `TH`/`TD`). Free, local. One CSV per logical table (`{stem}_table{n}.csv`), always reprocessed. Fails on PDFs without tagged tables. Test PDFs are rebuilt with `tests/fixtures/tagged/build.py`.
 - `textract`: AWS Textract for managed extraction. **ALWAYS requires `--aws-region` flag** (e.g., `--aws-region eu-west-1`), even if AWS credentials are configured. Credentials via env or flags (`--aws-access-key-id`, `--aws-secret-access-key`).
 
@@ -48,7 +48,7 @@ alice-pdf/
 │   ├── cli.py          # CLI entry point, help text and argument parsing
 │   ├── results.py      # Engine results and output files
 │   ├── extractor.py    # Mistral vision engine implementation
-│   ├── mistral_ocr_extractor.py  # Mistral OCR 3 engine (HTML/markdown table parsers)
+│   ├── mistral_ocr_extractor.py  # Mistral OCR engine (HTML/markdown table parsers)
 │   ├── textract_extractor.py  # AWS Textract engine
 │   ├── camelot_extractor.py   # Camelot engine
 │   ├── tagged_extractor.py    # Tagged PDF engine
@@ -106,10 +106,10 @@ alice-pdf input.pdf output/ --camelot-flavor stream
 # Mistral vision for scanned PDFs with custom prompts (requires MISTRAL_API_KEY env var)
 alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
 
-# Mistral OCR 3 for best table accuracy (requires MISTRAL_API_KEY env var)
+# Mistral OCR for scanned PDFs (requires MISTRAL_API_KEY env var)
 alice-pdf input.pdf output/ --engine mistral-ocr
 
-# Mistral OCR 3 with markdown format and headers
+# Mistral OCR with markdown format and headers
 alice-pdf input.pdf output/ --engine mistral-ocr --table-format markdown --extract-header
 
 # Textract engine

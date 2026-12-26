@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Extract tables from PDF using Mistral OCR 3 (mistral-ocr-2512).
+Extract tables from PDF using the current Mistral OCR model (mistral-ocr-latest).
 Uses dedicated /v1/ocr endpoint for high-accuracy table extraction.
 """
 
@@ -164,7 +164,7 @@ def extract_tables_with_mistral_ocr(
     timeout_ms=60_000,
 ):
     """
-    Extract tables from PDF using Mistral OCR 3 API.
+    Extract tables from PDF using Mistral OCR API.
 
     Args:
         pdf_path: Path to input PDF file
