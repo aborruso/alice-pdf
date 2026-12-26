@@ -15,6 +15,7 @@ from mistralai.client.utils.retries import BackoffStrategy, RetryConfig
 import pandas as pd
 
 from .extractor import pdf_page_to_base64, natural_sort_key
+from .results import ExtractionResult, delete_outputs
 
 logger = logging.getLogger(__name__)
 
@@ -179,17 +180,15 @@ def extract_tables_with_mistral_ocr(
         timeout_ms: Initial timeout in milliseconds
 
     Returns:
-        Total number of tables extracted
+        ExtractionResult with the number of tables and the failed pages
     """
     pdf_path = Path(pdf_path)
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Clear output directory if not resuming
-    if not resume and list(output_dir.glob("*.csv")):
-        logger.info(f"Clearing output directory: {output_dir}")
-        for csv_file in output_dir.glob("*.csv"):
-            csv_file.unlink()
+    # Delete the previous output of this PDF if not resuming
+    if not resume:
+        delete_outputs(output_dir, pdf_path.stem)
 
     # Parse page range
     import pymupdf
@@ -362,4 +361,4 @@ def extract_tables_with_mistral_ocr(
         logger.warning(f"Failed pages: {failed_pages}")
     logger.info(f"{'='*60}")
 
-    return table_count
+    return ExtractionResult(table_count, tuple(failed_pages))

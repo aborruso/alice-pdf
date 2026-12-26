@@ -167,7 +167,7 @@ alice-pdf input.pdf output/ --pages "1-3,5"
 alice-pdf input.pdf output/ --merge
 
 # With table schema for better accuracy (Mistral vision only)
-alice-pdf input.pdf output/ --schema table_schema.yaml
+alice-pdf input.pdf output/ --engine mistral --schema table_schema.yaml
 
 # Debug mode
 alice-pdf input.pdf output/ --debug
@@ -179,10 +179,13 @@ alice-pdf input.pdf output/ --debug
 
 - `--engine {mistral,mistral-ocr,textract,camelot,pdfplumber,tagged}`: Extraction engine (default: camelot)
 - `--pages`: Pages to process (default: all). Examples: "1", "1-3", "1,3,5"
-- `--dpi`: Image resolution (default: 150)
+- `--dpi`: Image resolution, for the Mistral and Textract engines (default: 150)
 - `-m, --merge`: Merge all tables into single CSV
-- `--no-resume`: Clear output and reprocess all pages (the tagged engine always reprocesses)
+- `--no-resume`: Delete the CSVs of a previous run on this PDF and reprocess all pages. Other files in the folder are kept (the tagged engine always reprocesses)
+- `--json`: Print a JSON object with the files, their rows and columns, and the failed pages
 - `-d, --debug`: Enable debug logging
+
+Without `--engine` the engine is always Camelot. The paid engines run only when you ask for them, even if their API key is in the environment.
 
 **Mistral OCR 3-specific:**
 
@@ -218,6 +221,18 @@ alice-pdf input.pdf output/ --debug
 - `--pdfplumber-min-rows`: Minimum number of rows for table detection (default: 1)
 - `--pdfplumber-min-cols`: Minimum number of columns for table detection (default: 1)
 - `--pdfplumber-strip-text` / `--no-pdfplumber-strip-text`: Enable/disable whitespace stripping in extracted text (default: strip)
+
+### Scripts and AI agents
+
+`alice-pdf --help` describes the whole behaviour, so that an AI agent can use the tool from there alone.
+
+- stdout holds only the result: one file path per line, or a JSON object with `--json`. Progress, warnings and errors go to stderr
+- Exit codes: `0` done, also with no tables; `1` runtime error or at least one failed page; `2` invalid usage, nothing written
+- Pages that already have a CSV in the output folder are not extracted again, even if another engine wrote it. They are reported on stderr and have `"reused": true` in the JSON
+
+```bash
+alice-pdf input.pdf output/ --json | jq -r '.files[] | [.path, .rows] | @tsv'
+```
 
 ## Table Schema
 
@@ -359,6 +374,7 @@ alice-pdf document.pdf output/ \
 
 ```bash
 alice-pdf document.pdf output/ \
+  --engine mistral-ocr \
   --dpi 300 \
   --debug
 ```
@@ -372,7 +388,7 @@ curl -L -o rents.pdf https://raw.githubusercontent.com/aborruso/alice-pdf/main/s
 alice-pdf rents.pdf output/ --engine tagged
 ```
 
-You get a single file, `output/rents_table0.csv`, with 205 rows and the right column names.
+You get a single file, `output/rents_table0.csv`, with 205 rows and the right column names. Two rows, on pages 11 and 12, have cells in the wrong column because the PDF tags them so: compare with `--engine pdfplumber` to find such cases.
 
 ## Choosing an engine
 
@@ -421,7 +437,8 @@ Rows and cells are read as they are tagged, so the result is as good as the tags
 ```
 alice-pdf/
 ├── alice_pdf/          # Main package source code
-│   ├── cli.py          # CLI entry point and argument parsing
+│   ├── cli.py          # CLI entry point, help text and argument parsing
+│   ├── results.py      # Engine results and output files
 │   ├── extractor.py    # Mistral vision engine implementation
 │   ├── mistral_ocr_extractor.py # Mistral OCR 3 engine
 │   ├── textract_extractor.py  # AWS Textract engine

@@ -20,7 +20,7 @@ def read(path):
 
 def test_header_levels_spans_and_line_breaks(tmp_path):
     """LibreOffice PDF: two tables on one page, TH, RowSpan, ColSpan."""
-    assert extract_tables_with_tagged(FIXTURES / "libreoffice.pdf", tmp_path) == 2
+    assert extract_tables_with_tagged(FIXTURES / "libreoffice.pdf", tmp_path).tables == 2
     assert read(tmp_path / "libreoffice_table0.csv") == [
         ["page", "Nome", "Valori 2024", "Valori 2025"],
         ["1", "Alfa beta", "1", ""],
@@ -34,7 +34,7 @@ def test_header_levels_spans_and_line_breaks(tmp_path):
 
 
 def test_table_across_pages_is_one_csv(tmp_path):
-    assert extract_tables_with_tagged(FIXTURES / "typst_multipage.pdf", tmp_path) == 1
+    assert extract_tables_with_tagged(FIXTURES / "typst_multipage.pdf", tmp_path).tables == 1
     rows = read(tmp_path / "typst_multipage_table0.csv")
     assert rows[:3] == [
         ["page", "Nome", "Valori doppi", "Valori doppi_1"],
@@ -60,7 +60,7 @@ def test_pages_out_of_range(tmp_path):
 
 
 def test_role_map_ragged_rows_and_nested_table(tmp_path, caplog):
-    assert extract_tables_with_tagged(FIXTURES / "custom_tags.pdf", tmp_path) == 3
+    assert extract_tables_with_tagged(FIXTURES / "custom_tags.pdf", tmp_path).tables == 3
     assert read(tmp_path / "custom_tags_table0.csv") == [
         ["page", "Codice", "Nome", "Nome_1", "col_3"],
         ["1", "unita", "unita", "c", ""],
@@ -98,14 +98,15 @@ def test_previous_output_is_replaced(tmp_path):
 
 
 @pytest.mark.parametrize("name, reason", [("untagged", "is not tagged"), ("no_tables", "no tables")])
-def test_cli_error_without_tagged_tables(tmp_path, caplog, name, reason):
+def test_cli_error_without_tagged_tables(tmp_path, capsys, name, reason):
     previous = tmp_path / f"{name}_table0.csv"
     previous.write_text("old")
     argv = ["alice-pdf", str(FIXTURES / f"{name}.pdf"), str(tmp_path), "--engine", "tagged"]
     with patch.object(sys, "argv", argv):
         assert main() == 1
-    assert reason in caplog.text
-    assert "--engine pdfplumber" in caplog.text
+    error = capsys.readouterr().err
+    assert reason in error
+    assert "--engine pdfplumber" in error
     assert previous.read_text() == "old"
 
 
@@ -118,8 +119,9 @@ def test_cli_routes_to_tagged(tmp_path):
 
 def test_cli_rejects_options_of_other_engines(tmp_path):
     argv = ["alice-pdf", "x.pdf", str(tmp_path), "--engine", "tagged", "--camelot-flavor", "stream"]
-    with patch.object(sys, "argv", argv):
-        assert main() == 1
+    with patch.object(sys, "argv", argv), pytest.raises(SystemExit) as exc_info:
+        main()
+    assert exc_info.value.code == 2
 
 
 HINT = "--engine tagged"

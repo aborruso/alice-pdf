@@ -18,6 +18,8 @@ import pymupdf
 from PIL import Image
 import pandas as pd
 
+from .results import ExtractionResult, delete_last_page
+
 logger = logging.getLogger(__name__)
 
 # Global client cache for connection reuse
@@ -340,7 +342,7 @@ def extract_tables_with_textract(
         resume: If True, skip pages that already have output files
 
     Returns:
-        Number of tables extracted
+        ExtractionResult with the number of tables and the failed pages
     """
     # Import boto3 only when needed to avoid dependency issues
     try:
@@ -362,13 +364,6 @@ def extract_tables_with_textract(
             merged_file.unlink()
             logger.info(f"Deleted previous merged file: {merged_file.name}")
 
-    # Always delete the most recently created page CSV
-    existing_csvs = list(output_dir.glob(f"{pdf_path.stem}_page*.csv"))
-    if existing_csvs:
-        most_recent = max(existing_csvs, key=lambda p: p.stat().st_mtime)
-        most_recent.unlink()
-        logger.info(f"Deleted last created file: {most_recent.name}")
-
     # Get cached Textract client (reuses connection across calls)
     textract_client = _get_textract_client(
         aws_access_key_id, aws_secret_access_key, aws_region
@@ -389,6 +384,10 @@ def extract_tables_with_textract(
                 page_list.extend(range(start - 1, end))
             else:
                 page_list.append(int(part) - 1)
+
+    # The most recent page may be incomplete: redo it
+    for path in delete_last_page(output_dir, pdf_path.stem, {p + 1 for p in page_list}):
+        logger.info(f"Deleted to redo its page: {path.name}")
 
     logger.info(f"Processing {len(page_list)} pages from: {pdf_path}")
     logger.info(f"DPI: {dpi}")
@@ -470,4 +469,4 @@ def extract_tables_with_textract(
         merged_df.to_csv(merged_file, index=False, encoding="utf-8-sig")
         logger.info(f"Merged all tables into: {merged_file} ({merged_df.shape})")
 
-    return table_count
+    return ExtractionResult(table_count, tuple(sorted(failed_pages)))

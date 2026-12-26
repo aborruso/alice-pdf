@@ -9,6 +9,8 @@ from pathlib import Path
 import pandas as pd
 import pymupdf
 
+from .results import ExtractionResult, list_table_files
+
 logger = logging.getLogger(__name__)
 
 
@@ -184,7 +186,7 @@ def extract_tables_with_camelot(
         split_text: If True, split text that spans multiple cells
 
     Returns:
-        Number of tables extracted
+        ExtractionResult with the number of tables and the failed pages
     """
     # Import camelot only when needed
     try:
@@ -243,26 +245,29 @@ def extract_tables_with_camelot(
 
         if len(tables) == 0:
             logger.warning("No tables found in PDF")
-            return 0
+            return ExtractionResult(0)
+
+        # Pages done by a previous run. Read before writing: a page can have several tables
+        done = {}
+        if resume:
+            for file in list_table_files(output_dir, pdf_path.stem):
+                done.setdefault(file.page, []).append(file.path)
+        saved = {}
 
         # Process each table
         for idx, table in enumerate(tables):
             page_num = table.page
 
             # Check if page already processed (resume mode)
-            if resume:
-                existing_files = list(
-                    output_dir.glob(f"{pdf_path.stem}_page{page_num}_table*.csv")
-                )
-                if existing_files:
-                    logger.info(
-                        f"Page {page_num} table {idx} - already processed, skipping"
-                    )
+            if page_num in done:
+                # All its files are read at the first table of the page
+                for path in done[page_num]:
+                    logger.info(f"Page {page_num} - already processed, skipping: {path.name}")
                     if merge_output:
-                        df = pd.read_csv(existing_files[0], encoding="utf-8-sig")
-                        all_dataframes.append(df)
+                        all_dataframes.append(pd.read_csv(path, encoding="utf-8-sig"))
                     table_count += 1
-                    continue
+                done[page_num] = []
+                continue
 
             # Convert to DataFrame
             df = table.df
@@ -283,7 +288,13 @@ def extract_tables_with_camelot(
             df.columns = make_unique_columns(df.columns)
 
             # Merge wrapped rows AFTER removing header and ensuring unique columns
+            rows_before = len(df)
             df = merge_wrapped_rows(df)
+            if len(df) < rows_before:
+                logger.warning(
+                    f"Page {page_num}: {rows_before - len(df)} row(s) with only 1 or 2 filled cells were "
+                    "joined to the next row. Compare with another engine if they are real rows"
+                )
 
             # Add page column
             df.insert(0, "page", page_num)
@@ -291,13 +302,9 @@ def extract_tables_with_camelot(
             logger.info(f"Page {page_num} table {idx}: {df.shape}")
 
             # Save individual CSV
-            # Count existing tables for this page to determine table index
-            existing_count = len(
-                list(output_dir.glob(f"{pdf_path.stem}_page{page_num}_table*.csv"))
-            )
-            output_file = (
-                output_dir / f"{pdf_path.stem}_page{page_num}_table{existing_count}.csv"
-            )
+            table_num = saved.get(page_num, 0)
+            saved[page_num] = table_num + 1
+            output_file = output_dir / f"{pdf_path.stem}_page{page_num}_table{table_num}.csv"
             df.to_csv(output_file, index=False, encoding="utf-8-sig")
             logger.info(f"  Saved: {output_file}")
 
@@ -308,8 +315,7 @@ def extract_tables_with_camelot(
 
     except Exception as e:
         logger.error(f"Camelot extraction failed: {e}")
-        import traceback
-        logger.error(traceback.format_exc())
+        logger.debug("Details", exc_info=True)
         raise
 
     # Merge all tables if requested
@@ -351,4 +357,4 @@ def extract_tables_with_camelot(
         merged_df.to_csv(merged_file, index=False, encoding="utf-8-sig")
         logger.info(f"Merged all tables into: {merged_file} ({merged_df.shape})")
 
-    return table_count
+    return ExtractionResult(table_count, tuple(failed_pages))

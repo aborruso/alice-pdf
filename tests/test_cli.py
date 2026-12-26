@@ -5,13 +5,22 @@ from pathlib import Path
 from unittest.mock import patch, Mock
 import pytest
 from alice_pdf.cli import main
+from alice_pdf.results import ExtractionResult
+
+# 15 pages
+PDF = str(Path(__file__).resolve().parent.parent / 'sample' / '_05112025153637.pdf')
+
+
+@pytest.fixture(autouse=True)
+def temporary_folder(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
 
 
 @pytest.fixture
 def mock_extract_tables():
     """Mock extract_tables function."""
     with patch('alice_pdf.cli.extract_tables') as mock:
-        mock.return_value = 5
+        mock.return_value = ExtractionResult(5)
         yield mock
 
 
@@ -39,7 +48,7 @@ def test_cli_version():
 
 def test_cli_missing_api_key(mock_extract_tables):
     """Test error when API key is missing."""
-    with patch.object(sys, 'argv', ['alice-pdf', 'test.pdf', 'output/']), \
+    with patch.object(sys, 'argv', ['alice-pdf', PDF, 'output/', '--engine', 'mistral']), \
          patch.dict('os.environ', {'ALICE_PDF_IGNORE_ENV': '1'}, clear=True):
         result = main()
         assert result == 1
@@ -50,8 +59,10 @@ def test_cli_with_api_key_flag(mock_extract_tables):
     """Test CLI with --api-key flag."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key'
     ]):
@@ -65,16 +76,16 @@ def test_cli_with_api_key_flag(mock_extract_tables):
 
 def test_cli_with_env_var(mock_extract_tables):
     """Test CLI with MISTRAL_API_KEY environment variable."""
-    with patch.object(sys, 'argv', ['alice-pdf', 'test.pdf', 'output/']), \
+    with patch.object(sys, 'argv', ['alice-pdf', PDF, 'output/', '--engine', 'mistral']), \
          patch.dict('os.environ', {'MISTRAL_API_KEY': 'env_key'}):
         result = main()
         assert result == 0
         mock_extract_tables.assert_called_once()
 
 
-def test_cli_default_engine_mistral_routes(mock_extract_tables):
-    """Default engine mistral should call extract_tables."""
-    with patch.object(sys, 'argv', ['alice-pdf', 'test.pdf', 'output/', '--api-key', 'k']):
+def test_cli_engine_mistral_routes(mock_extract_tables):
+    """Engine mistral should call extract_tables."""
+    with patch.object(sys, 'argv', ['alice-pdf', PDF, 'output/', '--engine', 'mistral', '--api-key', 'k']):
         result = main()
         assert result == 0
         mock_extract_tables.assert_called_once()
@@ -85,10 +96,10 @@ def test_cli_textract_routes_and_env_creds():
     import types
 
     mock_module = types.ModuleType('alice_pdf.textract_extractor')
-    mock_module.extract_tables_with_textract = Mock(return_value=2)
+    mock_module.extract_tables_with_textract = Mock(return_value=ExtractionResult(2))
 
     with patch.object(sys, 'argv', [
-        'alice-pdf', 'test.pdf', 'output/', '--engine', 'textract', '--aws-region', 'eu-west-1'
+        'alice-pdf', PDF, 'output/', '--engine', 'textract', '--aws-region', 'eu-west-1'
     ]), patch.dict('os.environ', {
         'AWS_ACCESS_KEY_ID': 'env_access',
         'AWS_SECRET_ACCESS_KEY': 'env_secret',
@@ -107,11 +118,11 @@ def test_cli_textract_import_error():
     real_import = __import__
 
     def fake_import(name, *args, **kwargs):
-        if name == 'alice_pdf.textract_extractor' or name.endswith('.textract_extractor'):
+        if name.endswith('textract_extractor'):
             raise ImportError("no textract")
         return real_import(name, *args, **kwargs)
 
-    with patch.object(sys, 'argv', ['alice-pdf', 'test.pdf', 'out/', '--engine', 'textract']), \
+    with patch.object(sys, 'argv', ['alice-pdf', PDF, 'out/', '--engine', 'textract']), \
          patch('builtins.__import__', side_effect=fake_import):
         result = main()
         assert result == 1
@@ -122,10 +133,10 @@ def test_cli_textract_cli_creds_override_env():
     import types
 
     mock_module = types.ModuleType('alice_pdf.textract_extractor')
-    mock_module.extract_tables_with_textract = Mock(return_value=1)
+    mock_module.extract_tables_with_textract = Mock(return_value=ExtractionResult(1))
 
     with patch.object(sys, 'argv', [
-        'alice-pdf', 'test.pdf', 'output/', '--engine', 'textract',
+        'alice-pdf', PDF, 'output/', '--engine', 'textract',
         '--aws-region', 'cli-region',
         '--aws-access-key-id', 'cli-ak',
         '--aws-secret-access-key', 'cli-sk'
@@ -151,7 +162,7 @@ def test_cli_textract_missing_boto3_error():
             raise ImportError('no boto3')
         return real_import(name, *args, **kwargs)
 
-    with patch.object(sys, 'argv', ['alice-pdf', 'test.pdf', 'out/', '--engine', 'textract']), \
+    with patch.object(sys, 'argv', ['alice-pdf', PDF, 'out/', '--engine', 'textract']), \
          patch('builtins.__import__', side_effect=fake_import):
         result = main()
         assert result == 1
@@ -162,10 +173,10 @@ def test_cli_camelot_stream_routes():
     import types
 
     mock_module = types.ModuleType('alice_pdf.camelot_extractor')
-    mock_module.extract_tables_with_camelot = Mock(return_value=1)
+    mock_module.extract_tables_with_camelot = Mock(return_value=ExtractionResult(1))
 
     with patch.object(sys, 'argv', [
-        'alice-pdf', 'test.pdf', 'out/', '--engine', 'camelot', '--camelot-flavor', 'stream'
+        'alice-pdf', PDF, 'out/', '--engine', 'camelot', '--camelot-flavor', 'stream'
     ]), patch.dict('sys.modules', {'alice_pdf.camelot_extractor': mock_module}), \
          patch.dict('os.environ', {'MISTRAL_API_KEY': ''}, clear=False):
         result = main()
@@ -179,10 +190,10 @@ def test_cli_camelot_lattice_default():
     import types
 
     mock_module = types.ModuleType('alice_pdf.camelot_extractor')
-    mock_module.extract_tables_with_camelot = Mock(return_value=1)
+    mock_module.extract_tables_with_camelot = Mock(return_value=ExtractionResult(1))
 
     with patch.object(sys, 'argv', [
-        'alice-pdf', 'test.pdf', 'out/', '--engine', 'camelot'
+        'alice-pdf', PDF, 'out/', '--engine', 'camelot'
     ]), patch.dict('sys.modules', {'alice_pdf.camelot_extractor': mock_module}), \
          patch.dict('os.environ', {'MISTRAL_API_KEY': ''}, clear=False):
         result = main()
@@ -196,11 +207,11 @@ def test_cli_camelot_missing_dep_error():
     real_import = __import__
 
     def fake_import(name, *args, **kwargs):
-        if name == 'alice_pdf.camelot_extractor' or name.endswith('.camelot_extractor'):
+        if name.endswith('camelot_extractor'):
             raise ImportError('no camelot')
         return real_import(name, *args, **kwargs)
 
-    with patch.object(sys, 'argv', ['alice-pdf', 'test.pdf', 'out/', '--engine', 'camelot']), \
+    with patch.object(sys, 'argv', ['alice-pdf', PDF, 'out/', '--engine', 'camelot']), \
          patch('builtins.__import__', side_effect=fake_import):
         result = main()
         assert result == 1
@@ -211,11 +222,11 @@ def test_cli_pdfplumber_strip_text_toggle():
     import types
 
     mock_module = types.ModuleType('alice_pdf.pdfplumber_extractor')
-    mock_module.extract_tables_with_pdfplumber = Mock(return_value=1)
+    mock_module.extract_tables_with_pdfplumber = Mock(return_value=ExtractionResult(1))
 
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'out/',
         '--engine',
         'pdfplumber',
@@ -232,8 +243,10 @@ def test_cli_with_pages_option(mock_extract_tables):
     """Test CLI with --pages option."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--pages',
@@ -242,15 +255,17 @@ def test_cli_with_pages_option(mock_extract_tables):
         result = main()
         assert result == 0
         call_kwargs = mock_extract_tables.call_args[1]
-        assert call_kwargs['pages'] == '1-3,5'
+        assert call_kwargs['pages'] == '1,2,3,5'
 
 
 def test_cli_with_merge_option(mock_extract_tables):
     """Test CLI with --merge option."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--merge'
@@ -265,8 +280,10 @@ def test_cli_with_custom_model(mock_extract_tables):
     """Test CLI with --model option."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--model',
@@ -282,8 +299,10 @@ def test_cli_with_custom_dpi(mock_extract_tables):
     """Test CLI with --dpi option."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--dpi',
@@ -299,8 +318,10 @@ def test_cli_with_schema(mock_extract_tables, test_schema_path):
     """Test CLI with --schema option."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--schema',
@@ -319,8 +340,10 @@ def test_cli_with_custom_prompt(mock_extract_tables):
     custom_prompt = "My custom extraction prompt"
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--prompt',
@@ -337,8 +360,10 @@ def test_cli_prompt_overrides_schema(mock_extract_tables, test_schema_path):
     custom_prompt = "Override prompt"
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--schema',
@@ -357,8 +382,10 @@ def test_cli_schema_not_found(mock_extract_tables):
     """Test error handling when schema file doesn't exist."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--schema',
@@ -375,8 +402,10 @@ def test_cli_extraction_failure(mock_extract_tables):
 
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key'
     ]):
@@ -388,8 +417,10 @@ def test_cli_debug_mode(mock_extract_tables):
     """Test CLI with --debug flag."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--debug'
@@ -404,8 +435,10 @@ def test_cli_all_options_combined(mock_extract_tables):
     """Test CLI with all options combined."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
+        '--engine',
+        'mistral',
         '--api-key',
         'test_key',
         '--pages',
@@ -422,7 +455,7 @@ def test_cli_all_options_combined(mock_extract_tables):
         result = main()
         assert result == 0
         call_kwargs = mock_extract_tables.call_args[1]
-        assert call_kwargs['pages'] == '1-10'
+        assert call_kwargs['pages'] == '1,2,3,4,5,6,7,8,9,10'
         assert call_kwargs['model'] == 'custom-model'
         assert call_kwargs['dpi'] == 200
         assert call_kwargs['merge_output'] is True
@@ -433,15 +466,16 @@ def test_cli_api_key_rejected_by_non_mistral_engine(mock_extract_tables):
     """--api-key is shared by mistral and mistral-ocr, but invalid elsewhere."""
     with patch.object(sys, 'argv', [
         'alice-pdf',
-        'test.pdf',
+        PDF,
         'output/',
         '--engine',
         'pdfplumber',
         '--api-key',
         'test_key'
     ]), patch.dict('os.environ', {'ALICE_PDF_IGNORE_ENV': '1'}, clear=True):
-        result = main()
-        assert result == 1
+        with pytest.raises(SystemExit) as exc_info:
+            main()
+        assert exc_info.value.code == 2
         mock_extract_tables.assert_not_called()
 
 
@@ -450,31 +484,31 @@ def test_cli_api_key_accepted_by_mistral_ocr():
     with patch('alice_pdf.mistral_ocr_extractor.extract_tables_with_mistral_ocr') as mock_ocr, \
          patch.object(sys, 'argv', [
              'alice-pdf',
-             'test.pdf',
+             PDF,
              'output/',
              '--engine',
              'mistral-ocr',
              '--api-key',
              'test_key'
          ]), patch.dict('os.environ', {'ALICE_PDF_IGNORE_ENV': '1'}, clear=True):
-        mock_ocr.return_value = 1
+        mock_ocr.return_value = ExtractionResult(1)
         result = main()
         assert result == 0
         mock_ocr.assert_called_once()
 
 
 def test_cli_explicit_camelot_is_not_overridden_by_mistral_key():
-    """An explicit --engine camelot must win over the Mistral auto-switch."""
+    """An explicit --engine camelot is used even with a Mistral key in the environment."""
     with patch('alice_pdf.camelot_extractor.extract_tables_with_camelot') as mock_camelot, \
          patch('alice_pdf.extractor.extract_tables') as mock_mistral, \
          patch.object(sys, 'argv', [
              'alice-pdf',
-             'test.pdf',
+             PDF,
              'output/',
              '--engine',
              'camelot'
          ]), patch.dict('os.environ', {'MISTRAL_API_KEY': 'k', 'ALICE_PDF_IGNORE_ENV': '1'}):
-        mock_camelot.return_value = 1
+        mock_camelot.return_value = ExtractionResult(1)
         result = main()
         assert result == 0
         mock_camelot.assert_called_once()

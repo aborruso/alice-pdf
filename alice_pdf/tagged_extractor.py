@@ -5,7 +5,6 @@ Extract tables from the structure tree of tagged PDFs.
 A tagged PDF declares its tables (Table > TR > TH/TD), so rows and cells are read, not inferred.
 """
 
-import glob
 import logging
 import re
 from collections import defaultdict
@@ -19,6 +18,7 @@ from pdfminer.pdftypes import resolve1
 from pdfminer.psparser import literal_name
 
 from .camelot_extractor import _parse_page_numbers, _selected_pages, make_unique_columns
+from .results import ExtractionResult, list_table_files
 
 logger = logging.getLogger(__name__)
 
@@ -240,7 +240,7 @@ def extract_tables_with_tagged(pdf_path, output_dir, pages="all", merge_output=F
         merge_output: If True, merge all tables into single CSV
 
     Returns:
-        Number of tables extracted
+        ExtractionResult with the number of tables and the failed pages
 
     Raises:
         ValueError: the PDF is not tagged, has no tagged tables, or no selected page exists
@@ -274,10 +274,9 @@ def extract_tables_with_tagged(pdf_path, output_dir, pages="all", merge_output=F
         dataframes[n] = df
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    own_output = re.compile(re.escape(pdf_path.stem) + r"_table\d+\.csv")
-    for previous in output_dir.glob(f"{glob.escape(pdf_path.stem)}_table*.csv"):
-        if own_output.fullmatch(previous.name):
-            previous.unlink()
+    for previous in list_table_files(output_dir, pdf_path.stem):
+        if previous.page is None:
+            previous.path.unlink()
 
     if not dataframes:
         logger.warning(f"No tagged tables on the selected pages ({pages})")
@@ -297,4 +296,4 @@ def extract_tables_with_tagged(pdf_path, output_dir, pages="all", merge_output=F
         merged_df.to_csv(merged_file, index=False, encoding="utf-8-sig")
         logger.info(f"Merged all tables into: {merged_file} ({merged_df.shape})")
 
-    return len(dataframes)
+    return ExtractionResult(len(dataframes))

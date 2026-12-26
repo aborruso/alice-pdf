@@ -19,6 +19,8 @@ from mistralai.client import Mistral
 from mistralai.client.utils.retries import BackoffStrategy, RetryConfig
 import pandas as pd
 
+from .results import ExtractionResult, delete_last_page
+
 logger = logging.getLogger(__name__)
 
 
@@ -178,7 +180,7 @@ def extract_tables(
         resume: If True, skip pages that already have output files
 
     Returns:
-        Number of tables extracted
+        ExtractionResult with the number of tables and the failed pages
     """
     pdf_path = Path(pdf_path)
     output_dir = Path(output_dir)
@@ -191,13 +193,6 @@ def extract_tables(
         if merged_file.exists():
             merged_file.unlink()
             logger.info(f"Deleted previous merged file: {merged_file.name}")
-
-    # Always delete the most recently created page CSV
-    existing_csvs = list(output_dir.glob(f"{pdf_path.stem}_page*.csv"))
-    if existing_csvs:
-        most_recent = max(existing_csvs, key=lambda p: p.stat().st_mtime)
-        most_recent.unlink()
-        logger.info(f"Deleted last created file: {most_recent.name}")
 
     # Initialize Mistral client with timeout - no retries on timeout to fail fast
     # Timeout is for HTTP read - if API doesn't respond in timeout_ms, skip page
@@ -226,6 +221,10 @@ def extract_tables(
                 page_list.extend(range(start - 1, end))
             else:
                 page_list.append(int(part) - 1)
+
+    # The most recent page may be incomplete: redo it
+    for path in delete_last_page(output_dir, pdf_path.stem, {p + 1 for p in page_list}):
+        logger.info(f"Deleted to redo its page: {path.name}")
 
     logger.info(f"Processing {len(page_list)} pages from: {pdf_path}")
     logger.info(f"Model: {model}, DPI: {dpi}")
@@ -263,6 +262,7 @@ def extract_tables(
             image_base64 = pdf_page_to_base64(pdf_path, page_num, dpi=dpi)
         except Exception as e:
             logger.error(f"  Failed to render page {page_num + 1}: {e}")
+            failed_pages.append(page_num + 1)
             continue
 
         # Extract tables using Mistral with progressive timeout retry
@@ -415,4 +415,4 @@ def extract_tables(
         merged_df.to_csv(merged_file, index=False, encoding="utf-8-sig")
         logger.info(f"Merged all tables into: {merged_file} ({merged_df.shape})")
 
-    return table_count
+    return ExtractionResult(table_count, tuple(failed_pages))
